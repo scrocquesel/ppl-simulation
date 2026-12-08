@@ -45,16 +45,17 @@ h3 { font-size: 15px; }
 .presets button, .benchmarks button {
   min-height: 36px; border: 1px solid var(--line); border-radius: 7px; background: #f4f8fa; font-size: 13px; font-weight: 620;
 }
-.presets button:last-child { grid-column: 1 / -1; }
 .presets button[aria-pressed="true"], .presets button:hover, .benchmarks button:hover { background: #deedf5; border-color: #9dc2d7; color: #123f5a; }
 .field { margin-block: 14px; }
 .field label { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 14px; font-weight: 650; }
 .field output { padding: 3px 6px; border-radius: 5px; background: #e8f2f7; color: #134664; font: 650 13px var(--mono); text-align: center; min-width: 44px; }
 .field input { display: block; width: 100%; margin: 8px 0 2px; accent-color: #2f769c; }
 .range-ends { display: flex; justify-content: space-between; color: var(--muted); font: 11px var(--mono); }
-.transient { display: flex; align-items: start; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
-.transient input { accent-color: #2f769c; margin: 4px 0 0; }
-.transient small { display: block; color: var(--muted); margin-top: 3px; font-size: 12px; line-height: 1.35; }
+.toggle { display: flex; align-items: start; gap: 8px; padding-top: 8px; font-size: 14px; }
+.toggle:first-of-type { border-top: 1px solid var(--line); }
+.toggle input { accent-color: #2f769c; margin: 4px 0 0; }
+.toggle small { display: block; color: var(--muted); margin-top: 3px; font-size: 12px; line-height: 1.35; }
+.field input:disabled { opacity: .58; }
 .visual { overflow: hidden; }
 .visual h2 { padding: 14px 16px; }
 .diagrams { display: grid; grid-template-columns: 1fr 1fr; background: var(--navy); color: #e3eef6; }
@@ -103,7 +104,6 @@ figure { margin: 0; min-width: 0; }
   .workbench, .learning { grid-template-columns: 1fr; }
   .controls, .learning .card { padding: 12px; }
   .presets { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 10px; }
-  .presets button:last-child { grid-column: span 2; }
   .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .field { margin: 4px 0 11px; }
   .field label { flex-wrap: wrap; }
@@ -131,13 +131,17 @@ figure { margin: 0; min-width: 0; }
         <button type="button" data-bank="0" data-slope="20" aria-pressed="false">Montée</button>
         <button type="button" data-bank="0" data-slope="-20" aria-pressed="false">Descente</button>
         <button type="button" data-bank="0" data-slope="0" data-unload aria-pressed="false">Mise en descente</button>
+        <button type="button" data-bank="60" data-slope="0" data-incidence="4" aria-pressed="false">Inclinaison seule à 60°</button>
         <button type="button" data-bank="60" data-slope="0" aria-pressed="true">Virage à 60° en palier</button>
       </div>
       <div class="sliders">
         <div class="field"><label for="bank">Inclinaison φ <output id="bank-value" for="bank">60°</output></label><input id="bank" type="range" min="0" max="70" value="60"><div class="range-ends"><span>0°</span><span>70°</span></div></div>
         <div class="field"><label for="slope">Pente γ <output id="slope-value" for="slope">0°</output></label><input id="slope" type="range" min="-30" max="30" value="0"><div class="range-ends"><span>−30°</span><span>+30°</span></div></div>
+        <div class="field"><label for="incidence">Incidence α <output id="incidence-value" for="incidence"></output></label><input id="incidence" type="range" min="-2" max="16" step="0.1" value="10" disabled aria-describedby="trim-help"></div>
+        <div class="field"><label>Assiette θ <output id="attitude-value" for="bank slope incidence"></output></label><p class="range-ends">Angle du nez avec l’horizon</p></div>
       </div>
-      <label class="transient"><input id="unload" type="checkbox"><span>Courber la trajectoire vers le bas <small>Exemple instantané à −0,4 g suivant la normale à la trajectoire.</small></span></label>
+      <label class="toggle"><input id="trim" type="checkbox" checked><span>Ajuster l’incidence automatiquement <small id="trim-help">Décochez pour régler l’incidence à la main.</small></span></label>
+      <label class="toggle"><input id="unload" type="checkbox"><span>Courber la trajectoire vers le bas <small>Exemple instantané à −0,4 g suivant la normale à la trajectoire.</small></span></label>
     </section>
     <section aria-labelledby="forces-title">
       <div class="visual card">
@@ -149,9 +153,12 @@ figure { margin: 0; min-width: 0; }
         <div class="legend" id="legend" role="group" aria-label="Vecteurs des forces"></div>
       </div>
       <div class="readings">
-        <article class="card"><h3>Facteur de charge n</h3><output id="load">2,00</output><p>Portance ÷ poids</p></article>
-        <article class="card"><h3>Portance</h3><output id="lift">200 %</output><p>Du poids</p></article>
-        <article class="card"><h3>Force nette</h3><output id="net">173 %</output><p>Du poids</p></article>
+        <article class="card"><h3>Facteur de charge n</h3><output id="load"></output><p>Portance ÷ poids</p></article>
+        <article class="card"><h3>Portance verticale</h3><output id="lift"></output><p>Du poids</p></article>
+        <article class="card"><h3>Poids apparent</h3><output id="apparent"></output><p id="seat"></p></article>
+        <article class="card"><h3>Traînée</h3><output id="drag"></output><p>Du poids</p></article>
+        <article class="card"><h3>Traction requise</h3><output id="thrust"></output><p>Pour garder la vitesse</p></article>
+        <article class="card"><h3>Force nette</h3><output id="net"></output><p>Du poids</p></article>
       </div>
       <p class="explanation" id="explanation"></p>
     </section>
@@ -159,16 +166,17 @@ figure { margin: 0; min-width: 0; }
   <div class="learning">
     <section class="card" aria-labelledby="curve-title">
       <h2 id="curve-title">Facteur de charge selon l’inclinaison</h2>
-      <div class="chart-key"><span><i></i>Virage en palier</span><span id="current-key" hidden><i></i>Pente et courbure choisies</span></div>
+      <div class="chart-key"><span><i></i>Virage en palier stabilisé</span><span id="current-key" hidden><i></i><span id="current-key-label"></span></span></div>
       <svg id="chart" viewBox="0 0 505 263" role="img" aria-label="Facteur de charge n selon l’inclinaison, de 0 à 70 degrés"></svg>
       <div class="benchmarks" id="benchmarks" role="group" aria-label="Valeurs remarquables en palier"></div>
     </section>
     <section class="card notes" aria-labelledby="notes-title">
       <h2 id="notes-title">À retenir pour le PPL</h2>
-      <p><strong>Résultante aérodynamique R<sub>a</sub>.</strong> C’est la somme de la portance, perpendiculaire à la trajectoire, et de la traînée, opposée au mouvement. Le bilan <strong>ΣF</strong> ajoute le poids et la traction.</p>
-      <p><strong>Virage coordonné en palier.</strong> La composante verticale de la portance équilibre le poids, donc <strong>n = 1 / cos φ</strong>. Sa composante horizontale fait tourner l’avion. À <strong>60°</strong>, <strong>n = 2</strong> et la vitesse de décrochage augmente d’environ <strong>41 %</strong> à configuration identique.</p>
+      <p><strong>Résultante aérodynamique R<sub>a</sub>.</strong> Dans le repère aérodynamique, x pointe vers l’avant le long de la trajectoire et z vers la portance. <strong>Fz = L</strong> (<i>lift</i>) et <strong>Fx = −D</strong> (<i>drag</i>). Le bilan <strong>ΣF</strong> ajoute le poids et la traction.</p>
+      <p><strong>Inclinaison à 60°.</strong> À incidence et vitesse constantes, la portance totale reste identique et sa composante verticale est divisée par deux. Pour tenir le palier, on augmente l’incidence jusqu’à <strong>n = 1 / cos φ = 2</strong>. La traînée induite augmente et le maintien de la vitesse demande davantage de puissance propulsive. La vitesse de décrochage augmente d’environ <strong>41 %</strong> à configuration identique.</p>
+      <p><strong>Poids apparent P<sub>app</sub> = P − ΣF.</strong> Le poids apparent tient compte de l’accélération de l’avion. En ligne droite à vitesse constante, sa norme vaut le poids, même si le siège est incliné. L’appui normal au siège dépend de son orientation. En virage à 60° en palier, le poids apparent vaut deux fois le poids.</p>
       <p><strong>Montée et descente stabilisées en ligne droite.</strong> La portance équilibre la composante du poids perpendiculaire à la trajectoire. Ainsi <strong>n = cos γ</strong>. À ±20° de pente, <strong>n ≈ 0,94</strong> dans les deux cas.</p>
-      <details><summary>Hypothèses du simulateur</summary><p>Vitesse constante et virage coordonné. La traction est alignée sur la trajectoire. La traînée représente l’avion entier et prend une valeur illustrative adaptée à la pente. Les vecteurs sont rapportés au poids et les deux vues utilisent la même échelle.</p><p>En régime stabilisé, la pente et l’inclinaison sont constantes. Avec l’option de courbure, le calcul représente un instant où la pente diminue. Le facteur de charge est sans unité. Une valeur de 2 correspond à une charge de 2 g selon la normale de l’avion.</p></details>
+      <details><summary>Hypothèses du simulateur</summary><p>Vitesse constante, virage coordonné et traction alignée sur la trajectoire. Le fuselage sert de référence à l’incidence. La portance varie linéairement avec l’incidence et la traînée induite varie comme le carré de la portance. Les valeurs sont illustratives. En descente prononcée, le modèle augmente la traînée pour garder la vitesse au ralenti. Il ignore le décrochage.</p><p>Le poids réel et l’échelle des flèches restent constants. À incidence réglée à la main, la pente décrit la trajectoire à l’instant représenté. Si la portance est insuffisante, cette trajectoire se courbe vers le bas.</p></details>
     </section>
   </div>
   <noscript><p>Activez JavaScript pour manipuler les forces et les réglages.</p></noscript>
@@ -177,42 +185,59 @@ figure { margin: 0; min-width: 0; }
 'use strict';
 const rad = Math.PI / 180;
 const unloadAcceleration = -.4;
+const zeroLift = -2;
+const degreesPerG = 6;
+const vectorScale = 40;
 
-function loadFactor(bank, slope = 0, normalAcceleration = 0) {
+function loadFactor(bank, slope = 0, normalAcceleration = 0, incidence = null) {
+  if (incidence !== null) return (incidence - zeroLift) / degreesPerG;
   return (Math.cos(slope * rad) + normalAcceleration) / Math.cos(bank * rad);
 }
 
-function solve(bank, slope, normalAcceleration = 0) {
+function solve(bank, slope, normalAcceleration = 0, incidence = null) {
   const phi = bank * rad;
   const gamma = slope * rad;
-  const n = loadFactor(bank, slope, normalAcceleration);
+  const n = loadFactor(bank, slope, normalAcceleration, incidence);
+  const alpha = incidence ?? zeroLift + degreesPerG * n;
+  const angle = alpha * rad;
   const sum = (a,b) => a.map((value,i) => value + b[i]);
   const along = value => [value * Math.cos(gamma), 0, value * Math.sin(gamma)];
-  const dragRatio = Math.max(.12, -Math.sin(gamma));
-  const portance = n * Math.cos(phi);
-  const lift = [-portance * Math.sin(gamma), n * Math.sin(phi), portance * Math.cos(gamma)];
+  const up = [-Math.cos(phi) * Math.sin(gamma), Math.sin(phi), Math.cos(phi) * Math.cos(gamma)];
+  const forward = sum(along(Math.cos(angle)), up.map(value => value * Math.sin(angle)));
+  const attitude = Math.asin(forward[2]) / rad;
+  const sideAttitude = Math.atan2(forward[2], forward[0]) / rad;
+  // shortcut: linear lift and illustrative drag, use aircraft data for stall and performance.
+  const dragRatio = Math.max(.075 + .045 * n ** 2, -Math.sin(gamma));
+  const lift = up.map(value => value * n);
   const weight = [0,0,-1];
   const drag = along(-dragRatio);
   const thrust = along(dragRatio + Math.sin(gamma));
   const aero = sum(lift, drag);
   const net = sum(weight, sum(thrust, aero));
-  return {n, lift, weight, drag, thrust, aero, net};
+  const apparent = weight.map((value,i) => value - net[i]);
+  const seat = n * Math.cos(angle) - Math.sin(gamma) * Math.sin(angle);
+  const curvature = n * Math.cos(phi) - Math.cos(gamma);
+  return {n, alpha, attitude, sideAttitude, lift, weight, drag, thrust, aero, net, apparent, seat, curvature};
 }
 
 const forces = {
-  lift:   {symbol:'L', name:'Portance', screen:'#82e8e4', key:'#237a77'},
+  lift:   {symbol:'Fz', name:'Portance Fz', screen:'#82e8e4', key:'#237a77'},
   weight: {symbol:'P', name:'Poids', screen:'#ffc48d', key:'#a15a24'},
   thrust: {symbol:'T', name:'Traction', screen:'#adea9d', key:'#39763a'},
-  drag:   {symbol:'D', name:'Traînée', screen:'#ffa99b', key:'#a64c40'},
+  drag:   {symbol:'Fx', name:'Traînée Fx', screen:'#ffa99b', key:'#a64c40'},
   aero:   {symbol:'Rₐ', name:'Résultante aéro.', screen:'#dec0ff', key:'#7852a0'},
-  net:    {symbol:'ΣF', name:'Bilan des forces', screen:'#f7e590', key:'#7f6a17'}
+  net:    {symbol:'ΣF', name:'Bilan des forces', screen:'#f7e590', key:'#7f6a17'},
+  apparent: {symbol:'Papp', name:'Poids apparent', screen:'#a4caff', key:'#2e609d'}
 };
 const $ = id => document.getElementById(id);
 const bankInput = $('bank'), slopeInput = $('slope'), unloadInput = $('unload');
+const incidenceInput = $('incidence'), trimInput = $('trim');
 const presets = [...document.querySelectorAll('.presets button')];
 const enabled = new Set(Object.keys(forces));
 const fr = new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const signed = new Intl.NumberFormat('fr-FR',{signDisplay:'exceptZero'});
+const oneDecimal = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1});
+const percent = new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:1});
 const landmarks = [0,30,45,60];
 $('legend').innerHTML = Object.entries(forces).map(([id,f]) =>
   `<button type="button" data-force="${id}" aria-pressed="true"><span class="key" style="--key:${f.key}" aria-hidden="true"></span>${f.name}</button>`
@@ -234,9 +259,9 @@ const rearPlane = `
   <path d="M-7 0 0-4l7 4" fill="none" stroke="#4a6b80" stroke-width="2"/>
 `;
 
-function drawDiagram(svg, result, bank, slope, scale, rear) {
-  const x = 210, y = 136;
-  const planeRotation = rear ? Math.atan2(Math.sin(bank*rad), Math.cos(bank*rad)*Math.cos(slope*rad)) / rad : -slope;
+function drawDiagram(svg, result, bank, slope, rear) {
+  const x = 210, y = 129;
+  const planeRotation = rear ? Math.atan2(Math.sin(bank*rad)*Math.cos(slope*rad), Math.cos(bank*rad)) / rad : -result.sideAttitude;
   const arrows = [];
   const labels = [];
   const markers = Object.entries(forces).map(([id,f]) =>
@@ -244,11 +269,11 @@ function drawDiagram(svg, result, bank, slope, scale, rear) {
   ).join('');
   for (const [id,f] of Object.entries(forces)) {
     if (!enabled.has(id)) continue;
-    const dx = result[id][rear ? 1 : 0] * scale;
-    const dy = -result[id][2] * scale;
+    const dx = result[id][rear ? 1 : 0] * vectorScale;
+    const dy = -result[id][2] * vectorScale;
     if (Math.hypot(dx,dy) < 3) continue;
     const endX = x + dx, endY = y + dy;
-    const dash = id === 'aero' || id === 'net' ? 'stroke-dasharray="5 4"' : '';
+    const dash = id === 'aero' || id === 'net' || id === 'apparent' ? 'stroke-dasharray="5 4"' : '';
     arrows.push(`<path d="M${x},${y}L${endX},${endY}" stroke="${f.screen}" stroke-width="2.5" stroke-linecap="round" ${dash} marker-end="url(#${svg.id}-${id})"/>`);
     const right = dx >= 0;
     const labelX = endX + (right ? 8 : -8);
@@ -269,12 +294,12 @@ function drawDiagram(svg, result, bank, slope, scale, rear) {
     ${labels.map(({x,y,right,f})=>`<text x="${x}" y="${y}" text-anchor="${right?'start':'end'}" fill="${f.screen}">${f.symbol}</text>`).join('')}`;
 }
 
-function drawChart(bank, slope, normalAcceleration) {
+function drawChart(bank, slope, normalAcceleration, incidence) {
   const x = angle => 48 + 429 * angle / 70;
   const y = n => 220 - 64 * n;
-  const selected = slope !== 0 || normalAcceleration !== 0;
-  const curve = (slope, acceleration) => Array.from({length:71},(_,i) =>
-    `${i?'L':'M'}${x(i).toFixed(1)} ${y(loadFactor(i,slope,acceleration)).toFixed(1)}`
+  const selected = slope !== 0 || normalAcceleration !== 0 || incidence !== null;
+  const curve = (slope, acceleration, incidence = null) => Array.from({length:71},(_,i) =>
+    `${i?'L':'M'}${x(i).toFixed(1)} ${y(loadFactor(i,slope,acceleration,incidence)).toFixed(1)}`
   ).join(' ');
   const ticks = [0,1,2,3].map(n =>
     `<path d="M48 ${y(n)}H477" stroke="#dce6ec"/><text x="38" y="${y(n)+4}" text-anchor="end">${n}</text>`
@@ -285,35 +310,51 @@ function drawChart(bank, slope, normalAcceleration) {
   const marks = landmarks.map(angle =>
     `<circle cx="${x(angle)}" cy="${y(loadFactor(angle))}" r="3.5" fill="#246f97"/>`
   ).join('');
-  const currentY = y(loadFactor(bank,slope,normalAcceleration));
+  const currentY = y(loadFactor(bank,slope,normalAcceleration,incidence));
   const currentX = x(bank);
   $('current-key').style.display = selected ? '' : 'none';
   $('current-key').hidden = !selected;
+  $('current-key-label').textContent = incidence === null ? 'Pente et courbure choisies' : 'Incidence constante';
   $('chart').innerHTML = `${ticks}${angles}
     <text x="12" y="25">n</text>
     <path d="${curve(0,0)}" fill="none" stroke="#246f97" stroke-width="2.6"/>${marks}
-    ${selected ? `<path d="${curve(slope,normalAcceleration)}" fill="none" stroke="#894894" stroke-width="2.4" stroke-dasharray="5 4"/>` : ''}
+    ${selected ? `<path d="${curve(slope,normalAcceleration,incidence)}" fill="none" stroke="#894894" stroke-width="2.4" stroke-dasharray="5 4"/>` : ''}
     <path d="M${currentX} 220V${currentY}" stroke="#8ba9ba" stroke-dasharray="3 4"/>
     <circle cx="${currentX}" cy="${currentY}" r="6" fill="${selected?'#894894':'#246f97'}" stroke="#fff" stroke-width="2"/>`;
 }
 
 function render() {
   const bank = +bankInput.value, slope = +slopeInput.value;
+  const automatic = trimInput.checked;
+  const incidence = automatic ? null : +incidenceInput.value;
+  incidenceInput.disabled = automatic;
+  unloadInput.disabled = !automatic;
+  if (!automatic) unloadInput.checked = false;
   const normalAcceleration = unloadInput.checked ? unloadAcceleration : 0;
-  const result = solve(bank,slope,normalAcceleration);
-  const net = Math.hypot(...result.net);
-  const scale = 116 / Math.max(1.35,result.n);
+  const result = solve(bank,slope,normalAcceleration,incidence);
+  if (automatic) incidenceInput.value = result.alpha.toFixed(1);
   $('bank-value').textContent = bank + '°';
   $('slope-value').textContent = signed.format(slope) + '°';
+  $('incidence-value').textContent = oneDecimal.format(result.alpha) + '°';
+  $('attitude-value').textContent = oneDecimal.format(result.attitude) + '°';
   $('load').textContent = fr.format(result.n);
-  $('lift').textContent = Math.round(result.n * 100) + ' %';
-  $('net').textContent = Math.round(net * 100) + ' %';
+  $('lift').textContent = percent.format(result.lift[2]);
+  $('apparent').textContent = percent.format(Math.hypot(...result.apparent));
+  $('seat').textContent = 'Appui au siège : ' + percent.format(result.seat);
+  for (const id of ['drag','thrust','net']) $(id).textContent = percent.format(Math.hypot(...result[id]));
   for (const button of presets) {
-    const active = +button.dataset.bank === bank && +button.dataset.slope === slope && button.hasAttribute('data-unload') === unloadInput.checked;
+    const active = +button.dataset.bank === bank && +button.dataset.slope === slope &&
+      button.hasAttribute('data-unload') === unloadInput.checked &&
+      (automatic ? !button.hasAttribute('data-incidence') : +button.dataset.incidence === incidence);
     button.setAttribute('aria-pressed',active);
   }
   let explanation = 'En palier rectiligne stabilisé, les quatre forces s’équilibrent. La portance vaut le poids et n vaut 1.';
-  if (unloadInput.checked) explanation = 'Pendant la mise en descente, le bilan des forces comporte une composante dirigée vers le bas de la trajectoire. La portance et le facteur de charge diminuent à inclinaison égale.';
+  if (!automatic) {
+    const direction = result.curvature < 0 ? 'vers le bas' : 'vers le haut';
+    explanation = 'À vitesse et incidence constantes, incliner les ailes conserve la portance totale et réduit sa composante verticale. ' + (Math.abs(result.curvature) < .001
+      ? 'L’incidence actuelle maintient la pente.'
+      : 'Avec l’incidence actuelle, la trajectoire se courbe ' + direction + '.');
+  } else if (unloadInput.checked) explanation = 'Pendant la mise en descente, le bilan des forces comporte une composante qui courbe la trajectoire vers le bas. Le facteur de charge et le poids apparent diminuent à inclinaison égale.';
   else if (bank !== 0) explanation = slope === 0
     ? 'En virage en palier, la composante verticale de la portance équilibre le poids. La force nette est horizontale et pointe vers l’intérieur du virage.'
     : 'En virage à pente constante, une force nette horizontale fait tourner l’avion. La portance équilibre le poids projeté dans le plan perpendiculaire à la trajectoire et fournit l’effort latéral.';
@@ -321,16 +362,18 @@ function render() {
     ? 'La traction compense la traînée et la composante du poids qui s’oppose à la montée.'
     : 'La composante du poids le long de la pente aide l’avion à avancer et réduit la traction nécessaire.');
   $('explanation').textContent = explanation;
-  drawDiagram($('side'),result,bank,slope,scale,false);
-  drawDiagram($('rear'),result,bank,slope,scale,true);
-  drawChart(bank,slope,normalAcceleration);
+  drawDiagram($('side'),result,bank,slope,false);
+  drawDiagram($('rear'),result,bank,slope,true);
+  drawChart(bank,slope,normalAcceleration,incidence);
 }
 
-for (const input of [bankInput,slopeInput,unloadInput]) input.addEventListener('input',render);
+for (const input of [bankInput,slopeInput,incidenceInput,trimInput,unloadInput]) input.addEventListener('input',render);
 for (const button of document.querySelectorAll('[data-bank]')) {
   button.addEventListener('click',() => {
     bankInput.value = button.dataset.bank;
     slopeInput.value = button.dataset.slope ?? 0;
+    trimInput.checked = !button.hasAttribute('data-incidence');
+    if (!trimInput.checked) incidenceInput.value = button.dataset.incidence;
     unloadInput.checked = button.hasAttribute('data-unload');
     render();
   });
