@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f5f9">
+  <meta name="description" content="Simulateur interactif de radionavigation pour réviser le PPL.">
+  <title>Radionavigation</title>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #f3f5f9;
+  --paper: #fff;
+  --ink: #132138;
+  --muted: #54647a;
+  --line: #e0e6ef;
+  --blue: #204dd3;
+  --blue-deep: #193ca6;
+  --blue-wash: #edf2ff;
+  --navy: #101f35;
+  --cyan: #66e4ee;
+  --green: #c6f484;
+  --violet: #c0aaff;
+  --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  scroll-padding-top: 20px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; }
+button, a, input { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 3px solid #587bfa; outline-offset: 3px; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shell { width: min(100% - 64px, 1312px); margin-inline: auto; }
+.site-header { border-bottom: 1px solid var(--line); background: var(--paper); }
+.header-inner { min-height: 61px; display: flex; align-items: center; gap: 30px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 780; letter-spacing: -.045em; }
+.brand-icon {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  position: relative;
+  color: #fff;
+  background: var(--blue);
+  border-radius: 9px;
+}
+.brand-icon::before, .brand-icon i { content: ""; border: 1px solid currentColor; border-radius: 50%; width: 19px; height: 19px; }
+.brand-icon i { position: absolute; width: 9px; height: 9px; opacity: .7; }
+.brand-icon::after { content: ""; position: absolute; left: 16px; top: 15px; width: 12px; height: 2px; background: currentColor; transform: rotate(-48deg); transform-origin: left; }
+.header-inner nav { margin-left: auto; display: flex; gap: 24px; }
+.nav-link { font-size: .875rem; font-weight: 650; color: var(--muted); }
+.nav-link:hover { color: var(--blue); }
+.ppl { font-size: .75rem; font-weight: 700; color: var(--blue-deep); background: var(--blue-wash); border-radius: 6px; padding: 6px 9px; }
+.intro { padding: 32px 0 22px; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.3rem); line-height: 1.07; letter-spacing: -.058em; font-weight: 780; }
+.intro p { margin-top: 10px; color: var(--muted); font-size: 1.02rem; line-height: 1.5; }
+
+.modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; margin-bottom: 17px; }
+.mode {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  min-height: 65px;
+  gap: 12px;
+  border: 1px solid var(--line);
+  padding: 9px 14px;
+  border-radius: 11px;
+  color: var(--ink);
+  background: var(--paper);
+}
+.mode:hover { border-color: #9faee0; }
+.mode[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-wash); box-shadow: inset 0 0 0 1px var(--blue); color: var(--blue-deep); }
+.mode strong, .scenarios strong { display: block; font-size: .91rem; font-weight: 750; }
+.mode small, .scenarios small { display: block; color: var(--muted); margin-top: 3px; font-size: .78rem; }
+.mode-icon { flex: 0 0 34px; height: 34px; border-radius: 8px; position: relative; background: #edf1f7; color: #526785; }
+.mode[aria-pressed="true"] .mode-icon { color: #fff; background: var(--blue); }
+.mode-icon::before, .mode-icon::after { content: ""; position: absolute; }
+.icon-vor::before { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; top: 9px; left: 9px; }
+.icon-vor::after { width: 2px; height: 16px; background: currentColor; top: 9px; left: 16px; transform: rotate(38deg); }
+.icon-adf::before { width: 14px; height: 14px; border: 1.5px solid currentColor; border-radius: 50%; top: 10px; left: 10px; }
+.icon-adf::after { inset: 9px 14px; background: currentColor; clip-path: polygon(50% 0, 100% 65%, 50% 48%, 0 65%); transform: rotate(40deg); }
+.icon-vdf::before { inset: 9px 8px; border: 2px solid currentColor; border-block-color: transparent; border-radius: 50%; }
+.icon-vdf::after { width: 5px; height: 5px; border-radius: 50%; top: 14.5px; left: 14.5px; background: currentColor; }
+.icon-dme::before { inset: 12px 8px; border: solid currentColor; border-width: 0 1.5px 1.5px; }
+.icon-dme::after { inset: 13px 15px 11px; border-inline: 1.5px solid currentColor; }
+
+.workspace { display: grid; grid-template-columns: minmax(0, 1.92fr) minmax(310px, 1fr); gap: 18px; align-items: start; }
+.card { min-width: 0; border: 1px solid var(--line); border-radius: 15px; background: var(--paper); box-shadow: 0 2px 6px #172a4506; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 18px 19px 15px; }
+.card-head h2, .section-title h2 { font-size: 1.2rem; line-height: 1.25; letter-spacing: -.025em; font-weight: 750; }
+.card-head p, .section-title p { font-size: .875rem; line-height: 1.45; color: var(--muted); margin-top: 4px; }
+.quiet-button, .step {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  background: #f7f9fc;
+  font-weight: 650;
+}
+.quiet-button { flex: 0 0 auto; padding: 6px 9px; min-height: 34px; font-size: .76rem; }
+.quiet-button span { margin-right: 3px; font-size: 1.03rem; vertical-align: -1px; }
+.quiet-button:hover, .step:hover { color: var(--blue); border-color: #a6b8eb; background: var(--blue-wash); }
+
+.map {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: clamp(340px, calc(100dvh - 550px), 445px);
+  margin: 0 12px;
+  background: var(--navy);
+  border-radius: 10px;
+}
+#chart { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chart-meta, .scale, .chart-distance, .compass, .marker-label { font-family: var(--mono); }
+.chart-meta, .compass, .scale, .chart-distance { position: absolute; pointer-events: none; z-index: 3; }
+.chart-meta { top: 15px; left: 15px; display: flex; align-items: center; gap: 7px; color: #d3e2f2; font-size: .68rem; letter-spacing: .03em; }
+.live-dot { width: 6px; height: 6px; background: var(--cyan); border-radius: 50%; }
+.compass { top: 12px; right: 16px; display: grid; justify-items: center; gap: 3px; color: #ecf5ff; font-size: .72rem; }
+.compass i { width: 18px; height: 24px; background: linear-gradient(90deg, #eff9ff 50%, #8399b3 50%); clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%); }
+.scale { bottom: 14px; left: 15px; color: #d3e2f2; display: grid; justify-items: center; gap: 4px; font-size: .67rem; }
+.scale i { display: block; height: 5px; border: 1px solid #afc0d5; border-top: 0; }
+.chart-distance { bottom: 14px; right: 15px; color: #d3e2f2; font-size: .69rem; }
+
+.marker {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  color: white;
+  background: transparent;
+  cursor: grab;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.marker:hover, .marker:focus-visible, .marker.dragging { z-index: 4; background: #ffffff19; }
+.marker.dragging { cursor: grabbing; }
+.marker:focus-visible { outline-color: #fff; outline-offset: 0; }
+.marker span { pointer-events: none; }
+.plane { color: var(--green); z-index: 2; }
+.station { color: var(--cyan); }
+.waypoint { color: #d8caff; }
+.plane-symbol {
+  width: 33px;
+  height: 33px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 58% 10%, 60% 35%, 96% 60%, 96% 69%, 60% 57%, 59% 79%, 73% 91%, 73% 98%, 50% 90%, 27% 98%, 27% 91%, 41% 79%, 40% 57%, 4% 69%, 4% 60%, 40% 35%, 42% 10%);
+  transform: rotate(var(--heading, 0deg));
+}
+.station-symbol {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  background: currentColor;
+  clip-path: polygon(25% 7%, 75% 7%, 100% 50%, 75% 93%, 25% 93%, 0 50%);
+}
+.station-symbol::before { content: ""; width: 22px; height: 22px; background: var(--navy); clip-path: inherit; }
+.station-symbol::after { content: ""; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.waypoint-symbol { width: 14px; height: 14px; transform: rotate(45deg); border: 2px solid currentColor; background: var(--navy); }
+.marker-label {
+  position: absolute;
+  top: 41px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 6px;
+  border: 1px solid #aebfe140;
+  border-radius: 4px;
+  color: inherit;
+  background: #0e1b31f5;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .025em;
+  white-space: nowrap;
+}
+.marker.above .marker-label { top: auto; bottom: 41px; }
+.legend { display: flex; flex-wrap: wrap; column-gap: 18px; row-gap: 6px; align-items: center; padding: 13px 19px; color: var(--muted); font-size: .77rem; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 15px; border-top: 2px solid; }
+.heading-line { color: #567d18; }
+.bearing-line { color: #6a4cbb; border-top-style: dashed; }
+.angle-line { color: #9a5c15; border-radius: 60%; }
+.course-line { color: #087c8e; border-top-style: dashed; }
+.boundary-line { color: #a04130; border-top-style: dotted; }
+.readouts { padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+.readout-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.readout-head h3, .notes h3 { font-size: .94rem; font-weight: 750; }
+.target { display: inline-flex; margin: 0; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: #f3f6fa; }
+.target label { position: relative; cursor: pointer; }
+.target input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.target span { display: block; padding: 4px 8px; border-radius: 5px; color: var(--muted); font-size: .74rem; font-weight: 650; }
+.target input:checked + span { background: white; color: var(--blue-deep); box-shadow: 0 1px 3px #14233a25; }
+.target input:focus-visible + span { outline: 2px solid var(--blue); }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.metric { border: 1px solid #e7ebf3; background: #f7f9fc; padding: 8px 10px; border-radius: 8px; }
+.metric dt { font-weight: 700; font-size: .76rem; }
+.metric-value { display: block; color: var(--blue-deep); font: 700 1.65rem/1.26 var(--mono); letter-spacing: -.07em; }
+.metric-note { display: block; color: var(--muted); line-height: 1.35; font-size: .72rem; }
+
+.instrument-card .card-head { min-height: 75px; }
+.signal { background: #edf1f6; color: #425572; padding: 5px 8px; border-radius: 6px; font: 700 .77rem/1.2 var(--mono); white-space: nowrap; }
+.signal[data-kind="active"] { color: #156047; background: #e0f6ee; }
+.signal[data-kind="caution"] { color: #744815; background: #fff2de; }
+.instrument-body { padding: 0 14px; }
+.face, .digital-face {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  min-height: 274px;
+  border-radius: 10px;
+  color: #e9f2ff;
+  background: radial-gradient(ellipse at 50% 10%, #243756 0, #142238 62%, #101c30 100%);
+}
+#dial { display: block; width: min(100%, 274px); aspect-ratio: 1; }
+.instrument-description { min-height: 59px; display: flex; align-items: center; padding: 10px 3px; font-size: .84rem; line-height: 1.45; color: var(--muted); }
+.digital-face { text-align: center; align-content: center; gap: 12px; padding: 18px; }
+.digital-kicker { color: #a7bdd9; font: 700 .72rem var(--mono); letter-spacing: .08em; }
+.digital-value { color: #d5faff; font: 700 clamp(2.2rem, 5vw, 3.65rem)/1.07 var(--mono); letter-spacing: -.065em; }
+.digital-unit { font-size: 1.06rem; color: #b6c8df; letter-spacing: 0; }
+.digital-note { color: #d4dfef; font-size: .86rem; line-height: 1.45; }
+.controls { padding: 11px 17px 16px; border-top: 1px solid var(--line); display: grid; gap: 13px; }
+.control-head { display: flex; gap: 7px; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+.control-head label { font-size: .84rem; font-weight: 700; }
+.control-head output { padding: 3px 6px; border-radius: 4px; background: var(--blue-wash); color: var(--blue-deep); font: 700 .88rem var(--mono); white-space: nowrap; }
+.slider-row { display: flex; align-items: center; gap: 9px; }
+.step { width: 34px; height: 32px; flex: 0 0 auto; font-size: 1.08rem; line-height: 1; padding: 0; }
+.slider-row input { min-width: 0; width: 100%; accent-color: var(--blue); cursor: pointer; margin: 0; }
+.radio-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.radio-actions button { padding: 9px; border: 1px solid #c5d3ff; border-radius: 8px; background: var(--blue-wash); color: var(--blue-deep); font-size: .84rem; font-weight: 700; flex: 1 1 130px; }
+.radio-actions button:hover { border-color: var(--blue); }
+
+.practice, .memo { margin-top: 28px; }
+.section-title { margin-bottom: 12px; }
+.scenarios, .memo-grid { display: grid; gap: 11px; }
+.scenarios { grid-template-columns: repeat(3, 1fr); }
+.scenarios button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 10px;
+  text-align: left;
+}
+.scenarios button:hover { border-color: var(--blue); }
+.scenario-icon { background: var(--blue-wash); color: var(--blue-deep); flex: 0 0 34px; height: 34px; display: grid; place-items: center; border-radius: 7px; font-size: 1.1rem; }
+.memo-grid { grid-template-columns: 1fr 1fr; }
+.notes { padding: 17px 19px; }
+.notes h3 { margin-bottom: 8px; }
+.notes dl > div { display: grid; grid-template-columns: minmax(93px, .7fr) 2fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .9rem; line-height: 1.5; }
+.notes dl > div:last-child { border-bottom: 0; }
+.notes dt { font-weight: 750; }
+.notes dd { color: var(--muted); }
+.formula { margin-top: 8px; background: var(--blue-wash); padding: 10px; border-radius: 6px; font-size: .85rem; line-height: 1.6; color: var(--blue-deep); font-weight: 650; }
+.formula small { color: var(--muted); font-size: .77rem; font-weight: 500; }
+footer { margin-top: 25px; border-top: 1px solid var(--line); padding-block: 16px 22px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: .8rem; color: var(--muted); }
+footer span:first-child { font-weight: 750; color: var(--ink); }
+
+@media (max-width: 880px) {
+  .shell { width: min(100% - 32px, 700px); }
+  .workspace { grid-template-columns: 1fr; }
+  .map { height: clamp(325px, 62vw, 440px); }
+  .notes dl > div { grid-template-columns: 1fr; gap: 3px; }
+}
+
+@media (max-width: 540px) {
+  .shell { width: calc(100% - 24px); }
+  .header-inner { min-height: 57px; gap: 9px; }
+  .header-inner nav { gap: 12px; }
+  .ppl { display: none; }
+  .intro { padding: 27px 0 19px; }
+  .intro p { font-size: .92rem; }
+  .modes { grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .mode { min-height: 54px; padding: 6px 9px; gap: 8px; }
+  .mode small { font-size: .74rem; }
+  .workspace { gap: 12px; }
+  .card-head { padding: 13px 11px; }
+  .card-head h2 { font-size: 1.06rem; }
+  .card-head p { font-size: .78rem; }
+  .quiet-button { padding-inline: 6px; }
+  .map { height: 325px; margin: 0 6px; }
+  .chart-meta { left: 9px; }
+  .compass { right: 11px; }
+  .legend, .readouts { padding-inline: 10px; }
+  .legend { column-gap: 12px; }
+  .metrics { grid-template-columns: repeat(2, 1fr); }
+  .memo-grid, .scenarios { grid-template-columns: 1fr; }
+}
+
+.chart-instrument {
+  display: none;
+  position: absolute;
+  top: 35px;
+  left: 15px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  color: #e7f0ff;
+  background: #0e1b31ee;
+  font: 700 .68rem var(--mono);
+  pointer-events: none;
+}
+.marker.flip-right .marker-label { left: 30%; transform: translateX(0); }
+.marker.flip-left .marker-label { left: 70%; transform: translateX(-100%); }
+@media (max-width: 880px) { .chart-instrument { display: block; } }
+@media (max-width: 540px) { .chart-instrument { left: 9px; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#simulateur">
+        <span class="brand-icon" aria-hidden="true"><i></i></span>
+        AéroRadial
+      </a>
+      <nav aria-label="Navigation principale">
+        <a class="nav-link" href="#simulateur">Simulateur</a>
+        <a class="nav-link" href="#memento">Mémento</a>
+      </nav>
+      <span class="ppl">Formation PPL</span>
+    </div>
+  </header>
+
+  <main class="shell" id="simulateur">
+    <section class="intro" aria-labelledby="titre">
+      <h1 id="titre">Radionavigation</h1>
+      <p>Déplacez l’avion, réglez vos instruments et observez ce qui change.</p>
+    </section>
+
+    <nav class="modes" aria-label="Instrument">
+      <button type="button" class="mode" data-mode="vor" aria-pressed="true" aria-controls="instrument">
+        <span class="mode-icon icon-vor" aria-hidden="true"></span>
+        <span><strong>VOR</strong><small>Radiales et CDI</small></span>
+      </button>
+      <button type="button" class="mode" data-mode="adf" aria-pressed="false" aria-controls="instrument">
+        <span class="mode-icon icon-adf" aria-hidden="true"></span>
+        <span><strong>ADF / NDB</strong><small>Gisement</small></span>
+      </button>
+      <button type="button" class="mode" data-mode="vdf" aria-pressed="false" aria-controls="instrument">
+        <span class="mode-icon icon-vdf" aria-hidden="true"></span>
+        <span><strong>VDF</strong><small>Relèvement par radio</small></span>
+      </button>
+      <button type="button" class="mode" data-mode="dme" aria-pressed="false" aria-controls="instrument">
+        <span class="mode-icon icon-dme" aria-hidden="true"></span>
+        <span><strong>DME</strong><small>Distance oblique</small></span>
+      </button>
+    </nav>
+
+    <div class="workspace">
+      <section class="card map-card" aria-labelledby="map-title">
+        <div class="card-head">
+          <div>
+            <h2 id="map-title">Carte de navigation</h2>
+            <p id="map-help">Glissez l’avion, la station ou le repère sur la carte.</p>
+          </div>
+          <button type="button" id="reset" class="quiet-button"><span aria-hidden="true">↻</span> Réinitialiser</button>
+        </div>
+
+        <div class="map" id="map" aria-describedby="map-help map-keyboard">
+          <canvas id="chart" aria-hidden="true"></canvas>
+          <div class="chart-meta" aria-hidden="true"><span class="live-dot"></span> NORD MAGNÉTIQUE</div>
+          <span class="chart-instrument" id="chart-instrument" aria-hidden="true"></span>
+          <div class="compass" aria-hidden="true"><b>N</b><i></i></div>
+          <button type="button" class="marker plane" data-marker="plane" aria-label="Avion" aria-describedby="map-keyboard">
+            <span class="plane-symbol" aria-hidden="true"></span><span class="marker-label" id="plane-label" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="marker station" data-marker="station" aria-label="Station" aria-describedby="map-keyboard">
+            <span class="station-symbol" aria-hidden="true"></span><span class="marker-label" id="station-label" aria-hidden="true">VOR</span>
+          </button>
+          <button type="button" class="marker waypoint" data-marker="waypoint" aria-label="Repère" aria-describedby="map-keyboard">
+            <span class="waypoint-symbol" aria-hidden="true"></span><span class="marker-label" aria-hidden="true">REPÈRE</span>
+          </button>
+          <div class="scale" aria-hidden="true"><span>5 NM</span><i id="scale-line"></i></div>
+          <span class="chart-distance" id="ground-distance"></span>
+        </div>
+        <p id="map-keyboard" class="sr-only">Utilisez les flèches du clavier pour déplacer le marqueur sélectionné. Maintenez Maj pour un déplacement plus grand.</p>
+        <div class="legend" aria-label="Légende de la carte">
+          <span><i class="swatch heading-line"></i> Cap</span>
+          <span><i class="swatch bearing-line"></i> Relèvement</span>
+          <span><i class="swatch angle-line"></i> Gisement</span>
+          <span id="course-key"><i class="swatch course-line"></i> Axe OBS</span>
+          <span id="boundary-key"><i class="swatch boundary-line"></i> Limite TO / FROM</span>
+        </div>
+
+        <div class="readouts">
+          <div class="readout-head">
+            <h3>Relèvements et angles</h3>
+            <fieldset class="target">
+              <legend class="sr-only">Cible des relèvements</legend>
+              <label><input type="radio" name="target" value="station" checked><span>Station</span></label>
+              <label><input type="radio" name="target" value="waypoint"><span>Repère</span></label>
+            </fieldset>
+          </div>
+          <dl class="metrics">
+            <div class="metric"><dt>Cap magnétique</dt><dd><span class="metric-value" id="metric-heading"></span><span class="metric-note">Direction du nez</span></dd></div>
+            <div class="metric"><dt id="label-inbound">QDM</dt><dd><span class="metric-value" id="metric-inbound"></span><span class="metric-note" id="description-inbound">Avion vers station</span></dd></div>
+            <div class="metric"><dt id="label-outbound">QDR</dt><dd><span class="metric-value" id="metric-outbound"></span><span class="metric-note" id="description-outbound">Station vers avion</span></dd></div>
+            <div class="metric"><dt>Gisement</dt><dd><span class="metric-value" id="metric-relative"></span><span class="metric-note">Depuis le nez, sens horaire</span></dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="card instrument-card" id="instrument" aria-labelledby="instrument-title">
+        <div class="card-head">
+          <div>
+            <h2 id="instrument-title">Indicateur VOR</h2>
+            <p id="instrument-subtitle">Écart à la route sélectionnée</p>
+          </div>
+          <output class="signal" id="signal"></output>
+        </div>
+        <div class="instrument-body">
+          <div class="face" id="dial-face">
+            <canvas id="dial" aria-hidden="true"></canvas>
+          </div>
+          <div id="digital-face" class="digital-face" hidden>
+            <p class="digital-kicker" id="digital-kicker"></p>
+            <p class="digital-value"><span id="digital-value"></span> <span class="digital-unit" id="digital-unit"></span></p>
+            <p class="digital-note" id="digital-note"></p>
+          </div>
+          <p class="instrument-description" id="instrument-description"></p>
+        </div>
+        <div class="controls">
+          <div class="range-control" id="obs-control">
+            <div class="control-head">
+              <label for="obs">Route sélectionnée (OBS)</label>
+              <output for="obs" id="obs-value"></output>
+            </div>
+            <div class="slider-row">
+              <button type="button" class="step" data-control="obs" data-step="-5" aria-label="Diminuer l’OBS de 5 degrés">−</button>
+              <input type="range" id="obs" min="0" max="359" step="1" value="55">
+              <button type="button" class="step" data-control="obs" data-step="5" aria-label="Augmenter l’OBS de 5 degrés">+</button>
+            </div>
+          </div>
+          <div class="range-control" id="altitude-control" hidden>
+            <div class="control-head">
+              <label for="altitude">Hauteur au-dessus de la station</label>
+              <output for="altitude" id="altitude-value"></output>
+            </div>
+            <div class="slider-row">
+              <button type="button" class="step" data-control="altitude" data-step="-500" aria-label="Descendre de 500 pieds">−</button>
+              <input type="range" id="altitude" min="0" max="12000" step="100" value="3000">
+              <button type="button" class="step" data-control="altitude" data-step="500" aria-label="Monter de 500 pieds">+</button>
+            </div>
+          </div>
+          <div class="range-control">
+            <div class="control-head">
+              <label for="heading">Cap magnétique</label>
+              <output for="heading" id="heading-value"></output>
+            </div>
+            <div class="slider-row">
+              <button type="button" class="step" data-control="heading" data-step="-5" aria-label="Diminuer le cap de 5 degrés">−</button>
+              <input type="range" id="heading" min="0" max="359" step="1" value="35">
+              <button type="button" class="step" data-control="heading" data-step="5" aria-label="Augmenter le cap de 5 degrés">+</button>
+            </div>
+          </div>
+          <div class="radio-actions" id="radio-actions" hidden>
+            <button type="button" data-request="QDM">Demander un QDM</button>
+            <button type="button" data-request="QDR">Demander un QDR</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="practice" aria-labelledby="practice-title">
+      <div class="section-title"><h2 id="practice-title">Situations à explorer</h2><p>Chargez un exemple VOR puis déplacez l’avion ou tournez l’OBS.</p></div>
+      <div class="scenarios">
+        <button type="button" data-scenario="inbound"><span class="scenario-icon" aria-hidden="true">↗</span><span><strong>À l’arrivée</strong><small>TO, aiguille à droite</small></span></button>
+        <button type="button" data-scenario="outbound"><span class="scenario-icon" aria-hidden="true">↑</span><span><strong>Sur la radiale 090°</strong><small>FROM, aiguille centrée</small></span></button>
+        <button type="button" data-scenario="abeam"><span class="scenario-icon" aria-hidden="true">⊥</span><span><strong>Au travers de l’axe</strong><small>Transition TO / FROM</small></span></button>
+      </div>
+    </section>
+
+    <section class="memo" id="memento" aria-labelledby="memo-title">
+      <div class="section-title"><h2 id="memo-title">Mémento PPL</h2><p>Tous les angles de la carte sont mesurés dans le plan horizontal.</p></div>
+      <div class="memo-grid">
+        <article class="card notes" aria-labelledby="angles-title">
+          <h3 id="angles-title">Les angles à connaître</h3>
+          <dl>
+            <div><dt>Cap magnétique</dt><dd>Angle du nord magnétique vers le nez de l’avion, dans le sens horaire. La route suivie au sol peut différer si le vent fait dériver l’avion.</dd></div>
+            <div><dt>Relèvement</dt><dd>Direction d’une cible depuis un observateur, mesurée depuis le nord. Le relèvement est magnétique ou vrai selon le nord utilisé.</dd></div>
+            <div><dt>QDM</dt><dd>Relèvement magnétique de la station depuis l’avion. C’est le cap à prendre pour rejoindre la station en air calme.</dd></div>
+            <div><dt>QDR</dt><dd>Relèvement magnétique de l’avion depuis la station. Pour un VOR, il correspond à la radiale sur laquelle se trouve l’avion dans ce modèle.</dd></div>
+            <div><dt>Gisement</dt><dd>Angle du nez vers la cible, dans le sens horaire. 090° est à droite, 270° à gauche.</dd></div>
+          </dl>
+          <div class="formula"><p>QDR = QDM + 180°</p><p>Gisement = relèvement magnétique − cap magnétique</p><small>Ramenez le résultat dans l’intervalle de 000° à 359°.</small></div>
+        </article>
+        <article class="card notes" aria-labelledby="instruments-title">
+          <h3 id="instruments-title">Lire les instruments</h3>
+          <dl>
+            <div><dt>VOR et CDI</dt><dd>L’OBS sélectionne une route. Le CDI indique de quel côté se situe l’axe si vous regardez dans le sens de cette route. TO signifie que la route sélectionnée mène vers la station une fois sur l’axe, FROM qu’elle en éloigne. La limite TO / FROM passe par le VOR, perpendiculairement à l’axe OBS. Avec l’OBS à 090°, cette limite est nord–sud, avec TO à l’ouest et FROM à l’est. Faire pivoter l’avion seul laisse le CDI et le drapeau identiques.</dd></div>
+            <div><dt>ADF et NDB</dt><dd>La balise NDB émet. L’aiguille de l’ADF à carte fixe pointe vers la balise en indiquant son gisement. QDM = cap magnétique + gisement, ramené entre 000° et 359°.</dd></div>
+            <div><dt>VDF</dt><dd>L’opérateur au sol relève la direction d’où vient l’émission VHF de l’avion. Le QDM ou le QDR est transmis à la demande et correspond à l’instant de l’émission.</dd></div>
+            <div><dt>DME</dt><dd>La mesure est la distance directe entre l’avion et la station. Au survol, elle correspond à la hauteur au-dessus de la station exprimée en milles nautiques.</dd></div>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <footer><span>AéroRadial</span><span>Entraînement au sol · carte et signaux simulés</span></footer>
+  </main>
+  <script id="navigation-logic">
+"use strict";
+
+const wrap = angle => ((angle % 360) + 360) % 360;
+const signed = angle => wrap(angle + 180) - 180;
+const radians = angle => angle * Math.PI / 180;
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const distance = (from, to) => Math.hypot(to.x - from.x, to.y - from.y);
+
+function along(origin, bearing, length) {
+  const angle = radians(bearing);
+  return { x: origin.x + Math.sin(angle) * length, y: origin.y + Math.cos(angle) * length };
+}
+
+function bearings(plane, target, heading) {
+  const ground = distance(plane, target);
+  // shortcut: relèvement masqué à moins de 0,05 NM sur cette carte plane, modéliser la verticale pour simuler un signal réel.
+  if (ground < 0.05) return { ground, inbound: null, outbound: null, relative: null };
+  const inbound = wrap(Math.atan2(target.x - plane.x, target.y - plane.y) * 180 / Math.PI);
+  return { ground, inbound, outbound: wrap(inbound + 180), relative: wrap(inbound - heading) };
+}
+
+function vorReading(inbound, obs) {
+  if (inbound === null) return { flag: "OFF", cdi: null };
+  const angle = signed(inbound - obs);
+  const magnitude = Math.abs(angle);
+  const deviation = magnitude <= 90 ? angle : Math.sign(angle) * 180 - angle;
+  const flag = Math.abs(magnitude - 90) < 0.1 ? "OFF" : magnitude < 90 ? "TO" : "FROM";
+  return { flag, cdi: clamp(deviation / 10, -1, 1) };
+}
+
+const dmeDistance = (ground, heightFeet) => Math.hypot(ground, heightFeet * 0.3048 / 1852);
+
+if (typeof module !== "undefined") module.exports = { wrap, signed, along, bearings, vorReading, dmeDistance };
+  </script>
+  <script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const degrees = angle => angle === null ? "—" : String(wrap(Math.round(angle))).padStart(3, "0") + "°";
+const number = (value, digits = 1) => value.toLocaleString("fr-FR", {
+  minimumFractionDigits: digits,
+  maximumFractionDigits: digits,
+});
+const text = (id, value) => {
+  const element = $(id);
+  if (element.textContent !== value) element.textContent = value;
+};
+
+const instrument = {
+  vor: ["Indicateur VOR", "Écart à la route sélectionnée", "VOR"],
+  adf: ["Indicateur ADF", "Carte fixe · 000° dans l’axe du nez", "NDB"],
+  vdf: ["Radiogoniométrie VHF", "Relèvement transmis par la station au sol", "VDF"],
+  dme: ["Indicateur DME", "Distance oblique à la station", "DME"],
+};
+const scenarios = {
+  inbound: { radial: 240, obs: 55, heading: 35 },
+  outbound: { radial: 90, obs: 90, heading: 90 },
+  abeam: { radial: 0, obs: 90, heading: 90 },
+};
+
+const map = $("map");
+const chart = $("chart");
+const dial = $("dial");
+const markers = [...document.querySelectorAll("[data-marker]")];
+const modes = [...document.querySelectorAll("[data-mode]")];
+const colors = { heading: "#c6f484", bearing: "#cfbcff", angle: "#ffc488", course: "#65dfed", boundary: "#ffa592" };
+let state;
+let projection;
+let drag;
+let frame = 0;
+
+function situation(scenario) {
+  const station = { x: 1.6, y: 0.7 };
+  return {
+    mode: "vor",
+    station,
+    plane: along(station, scenario.radial, 10.2),
+    waypoint: { x: 9.5, y: -4.7 },
+    target: "station",
+    heading: scenario.heading,
+    obs: scenario.obs,
+    altitude: 3000,
+    reply: null,
+  };
+}
+
+function scheduleRender() {
+  if (frame) return;
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    render();
+  });
+}
+
+function resizeMap() {
+  const width = map.clientWidth;
+  const height = map.clientHeight;
+  const positions = [state.plane, state.station, state.waypoint];
+  const extentX = Math.max(12, ...positions.map(point => Math.abs(point.x)));
+  const extentY = Math.max(9, ...positions.map(point => Math.abs(point.y)));
+  projection = {
+    width,
+    height,
+    scale: Math.min((width / 2 - 43) / extentX, (height / 2 - 44) / extentY),
+  };
+  scheduleRender();
+}
+
+function screen(point) {
+  const { width, height, scale } = projection;
+  return { x: width / 2 + point.x * scale, y: height / 2 - point.y * scale };
+}
+
+function moveMarker(key, x, y, snap = false) {
+  const { width, height, scale } = projection;
+  const point = {
+    x: (clamp(x, 41, width - 41) - width / 2) / scale,
+    y: (height / 2 - clamp(y, 43, height - 43)) / scale,
+  };
+  const stationary = key === "plane" ? state.station : state.plane;
+  if (snap && key !== "waypoint" && distance(point, stationary) * scale < 6) {
+    point.x = stationary.x;
+    point.y = stationary.y;
+  }
+  state[key] = point;
+  scheduleRender();
+}
+
+function prepareCanvas(canvas, width, height) {
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+  }
+  const context = canvas.getContext("2d");
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, width, height);
+  return context;
+}
+
+function line(ctx, start, end, color, width = 1, dash = []) {
+  ctx.beginPath();
+  ctx.moveTo(start.x, start.y);
+  ctx.lineTo(end.x, end.y);
+  ctx.lineWidth = width;
+  ctx.strokeStyle = color;
+  ctx.setLineDash(dash);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function arrow(ctx, tip, bearing, color, size = 8) {
+  const angle = radians(bearing);
+  ctx.save();
+  ctx.translate(tip.x, tip.y);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-size / 2, size);
+  ctx.lineTo(0, size * 0.72);
+  ctx.lineTo(size / 2, size);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
+function circle(ctx, x, y, radius, stroke, fill) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, 2 * Math.PI);
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
+}
+
+function terrain(ctx, width, height) {
+  ctx.fillStyle = "#101f35";
+  ctx.fillRect(0, 0, width, height);
+  const relief = [
+    [0.07, 0.22, 0.21, 0.37, 0],
+    [0.86, 0.2, 0.23, 0.36, 1.6],
+    [0.79, 0.99, 0.31, 0.40, 4],
+  ];
+  ctx.lineWidth = 1;
+  for (const [cx, cy, rx, ry, phase] of relief) {
+    for (let level = 1; level <= 12; level++) {
+      ctx.beginPath();
+      for (let step = 0; step <= 96; step++) {
+        const angle = step * Math.PI / 48;
+        const ripple = 1 + .13 * Math.sin(3 * angle + phase + level * .09)
+          + .07 * Math.cos(5 * angle - phase) + .04 * Math.sin(8 * angle + level * .12);
+        const radius = (.17 + level * .074) * ripple;
+        const x = width * (cx + Math.cos(angle) * rx * radius);
+        const y = height * (cy + Math.sin(angle) * ry * radius);
+        if (step === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = level % 4 === 0 ? "#42648151" : "#42648133";
+      ctx.stroke();
+    }
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(width * .36, -10);
+  ctx.bezierCurveTo(width * .24, height * .32, width * .44, height * .41, width * .43, height * .60);
+  ctx.bezierCurveTo(width * .42, height * .80, width * .64, height * .78, width * .60, height + 10);
+  ctx.strokeStyle = "#25476774";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.strokeStyle = "#3e78965a";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function drawChart(stationReading, targetReading) {
+  const { width, height, scale } = projection;
+  const ctx = prepareCanvas(chart, width, height);
+  const plane = screen(state.plane);
+  const station = screen(state.station);
+  const target = screen(state[state.target]);
+  const grid = scale * 2.5;
+  terrain(ctx, width, height);
+  for (let x = (width / 2) % grid; x < width; x += grid) {
+    line(ctx, { x, y: 0 }, { x, y: height }, "#9ab6dc1e");
+  }
+  for (let y = (height / 2) % grid; y < height; y += grid) {
+    line(ctx, { x: 0, y }, { x: width, y }, "#9ab6dc1e");
+  }
+
+  ctx.lineWidth = 1;
+  for (const radius of [5, 10, 15]) {
+    circle(ctx, station.x, station.y, radius * scale, "#81acce28");
+  }
+
+  if (state.mode === "vor") {
+    const reach = 2 * Math.hypot(width, height) / scale;
+    const start = screen(along(state.station, state.obs, -reach));
+    const end = screen(along(state.station, state.obs, reach));
+    line(ctx, start, end, "#64dfea25", 7);
+    line(ctx, start, end, colors.course, 1.6, [8, 6]);
+    for (const offset of [-7, 7]) {
+      arrow(ctx, screen(along(state.station, state.obs, offset)), state.obs, colors.course, 10);
+    }
+    const perpendicular = state.obs + 90;
+    const first = screen(along(state.station, perpendicular, -reach));
+    const last = screen(along(state.station, perpendicular, reach));
+    line(ctx, first, last, colors.boundary, 2, [3, 5]);
+    for (const [offset, flag] of [[-5, "TO"], [5, "FROM"]]) {
+      const onCourse = along(state.station, state.obs, offset);
+      const label = screen(along(onCourse, perpendicular, 1.7));
+      ctx.fillStyle = "#101f35";
+      ctx.fillRect(label.x - 18, label.y - 8, 36, 16);
+      canvasText(ctx, flag, label.x, label.y, 11, colors.boundary, 750);
+    }
+  } else if (state.target === "waypoint" && stationReading.inbound !== null) {
+    line(ctx, plane, station, "#65dfed69", 1.25, [4, 5]);
+  }
+
+  if (targetReading.inbound !== null) {
+    line(ctx, plane, target, colors.bearing, 1.7, [5, 5]);
+    if (targetReading.ground * scale > 65) {
+      arrow(ctx, screen(along(state.plane, targetReading.inbound, targetReading.ground * .69)), targetReading.inbound, colors.bearing);
+    }
+  }
+
+  const headingTip = screen(along(state.plane, state.heading, 72 / scale));
+  line(ctx, plane, headingTip, colors.heading, 1.7);
+  arrow(ctx, headingTip, state.heading, colors.heading, 9);
+  if (targetReading.relative !== null && targetReading.relative > 1) {
+    const radius = 30;
+    const from = radians(state.heading - 90);
+    const to = from + radians(targetReading.relative);
+    ctx.beginPath();
+    ctx.arc(plane.x, plane.y, radius, from, to);
+    ctx.strokeStyle = colors.angle;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    if (targetReading.relative > 12) {
+      const tip = { x: plane.x + Math.cos(to) * radius, y: plane.y + Math.sin(to) * radius };
+      arrow(ctx, tip, state.heading + targetReading.relative + 90, colors.angle, 6);
+    }
+  }
+
+  for (const marker of markers) {
+    const key = marker.dataset.marker;
+    const point = screen(state[key]);
+    marker.style.left = point.x + "px";
+    marker.style.top = point.y + "px";
+    const nearPlane = key === "station" && Math.abs(plane.x - point.x) < 70 && Math.abs(plane.y - point.y) < 45;
+    marker.classList.toggle("above", nearPlane ? plane.y < height - 84 : point.y > height - 84);
+    marker.classList.toggle("flip-right", point.x < 54);
+    marker.classList.toggle("flip-left", point.x > width - 54);
+  }
+  map.style.setProperty("--heading", state.heading + "deg");
+  $("scale-line").style.width = 5 * scale + "px";
+}
+
+function canvasText(ctx, label, x, y, size, color = "#dbe6f5", weight = 600) {
+  ctx.font = weight + " " + size + "px ui-monospace, monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = color;
+  ctx.fillText(label, x, y);
+}
+
+function drawDial(mode, reading, relative) {
+  const cssSize = dial.getBoundingClientRect().width;
+  if (!cssSize) return;
+  const ctx = prepareCanvas(dial, cssSize, cssSize);
+  ctx.scale(cssSize / 274, cssSize / 274);
+  ctx.translate(137, 137);
+  ctx.lineWidth = 1;
+  circle(ctx, 0, 0, 119, "#6f829b55", "#0c1525");
+  circle(ctx, 0, 0, 111, "#3b4e68", "#101d30");
+  circle(ctx, 0, 0, 77, "#2c405b", "#142238");
+
+  const isVor = mode === "vor";
+  const rotation = isVor ? state.obs : 0;
+  for (let tick = 0; tick < 360; tick += 5) {
+    const angle = tick - rotation;
+    const major = tick % 30 === 0;
+    const outer = along({ x: 0, y: 0 }, angle, 106);
+    const inner = along({ x: 0, y: 0 }, angle, major ? 98 : 102);
+    line(ctx, { x: inner.x, y: -inner.y }, { x: outer.x, y: -outer.y }, major ? "#cae0f6" : "#8a9eb896", 1);
+    if (major) {
+      const label = along({ x: 0, y: 0 }, angle, 88);
+      const value = isVor ? String(tick / 10).padStart(2, "0") : String(tick).padStart(3, "0");
+      canvasText(ctx, value, label.x, -label.y, isVor ? 10 : 9);
+    }
+  }
+  arrow(ctx, { x: 0, y: -108 }, 0, "#f5f8ff", 9);
+  canvasText(ctx, isVor ? degrees(state.obs) : "ADF", 0, -55, 11, "#a3b8d5");
+
+  if (isVor) {
+    for (let dot = -5; dot <= 5; dot++) {
+      circle(ctx, dot * 11, 0, dot === 0 ? 3.4 : 2.1, "#b2c4dc");
+    }
+    const offset = reading.cdi === null ? null : reading.cdi * 55;
+    if (offset !== null) {
+      line(ctx, { x: offset, y: -38 }, { x: offset, y: 38 }, colors.course, 3);
+    }
+    canvasText(ctx, reading.flag, 0, 55, 13, reading.flag === "OFF" ? colors.angle : colors.course, 750);
+  } else {
+    if (relative !== null) {
+      const tip = along({ x: 0, y: 0 }, relative, 70);
+      const tail = along({ x: 0, y: 0 }, relative, -44);
+      line(ctx, { x: tail.x, y: -tail.y }, { x: tip.x, y: -tip.y }, colors.angle, 2.6);
+      arrow(ctx, { x: tip.x, y: -tip.y }, relative, colors.angle, 15);
+    }
+    circle(ctx, 0, 0, 4, "#90a8c9", "#142238");
+  }
+}
+
+function digital(kicker, value, unit, note) {
+  text("digital-kicker", kicker);
+  text("digital-value", value);
+  text("digital-unit", unit);
+  text("digital-note", note);
+}
+
+function showInstrument(stationReading, vor) {
+  const { mode, station, plane, reply } = state;
+  const [title, subtitle, stationType] = instrument[mode];
+  const hasDial = mode === "vor" || mode === "adf";
+  $("dial-face").hidden = !hasDial;
+  $("digital-face").hidden = hasDial;
+  $("obs-control").hidden = mode !== "vor";
+  $("course-key").hidden = mode !== "vor";
+  $("boundary-key").hidden = mode !== "vor";
+  $("radio-actions").hidden = mode !== "vdf";
+  $("altitude-control").hidden = mode !== "dme";
+
+  text("instrument-title", title);
+  text("instrument-subtitle", subtitle);
+  text("station-label", stationType);
+  let status;
+  let kind = "active";
+  let description;
+  let compact;
+
+  if (mode === "vor") {
+    status = vor.flag;
+    const points = vor.cdi === null ? 0 : Math.abs(vor.cdi * 5);
+    const offScale = points === 5;
+    const centered = points < .05;
+    const side = vor.cdi > 0 ? "à droite" : "à gauche";
+    const needle = centered ? "CDI centré" : number(points) + " pts " + side;
+    compact = status + " · " + (vor.cdi === null ? "CDI indisponible" : needle);
+    if (vor.cdi === null) {
+      description = "Au voisinage immédiat de la verticale, le relèvement et le CDI sont indisponibles.";
+    } else if (vor.flag === "OFF") {
+      description = "Sur la limite TO / FROM en pointillés orange, le drapeau est indéterminé.";
+    } else {
+      description = centered ? "L’aiguille est centrée quand l’avion est sur l’axe sélectionné."
+        : "Aiguille " + side + " · " + (offScale ? "déviation maximale (≥ 10°)." : number(points) + " points de déviation.");
+    }
+    if (vor.flag === "OFF") kind = "caution";
+  } else if (mode === "adf") {
+    status = degrees(stationReading.relative);
+    compact = "ADF · " + status;
+    kind = stationReading.relative === null ? "caution" : "active";
+    description = stationReading.relative === null ? "À la verticale de la balise, le gisement est indisponible."
+      : "L’aiguille pointe vers la balise NDB. Tournez le cap pour voir varier le gisement.";
+  } else if (mode === "vdf") {
+    const moved = reply && (distance(reply.plane, plane) > .001 || distance(reply.station, station) > .001);
+    status = moved ? "Précédent" : reply ? "Réponse" : "En attente";
+    compact = "VDF · " + (reply ? reply.code + " " + degrees(reply.value) + (moved ? " · précédent" : "") : status);
+    kind = moved ? "caution" : reply ? "active" : "idle";
+    if (reply) {
+      digital(reply.code + " REÇU", degrees(reply.value), "", reply.value === null ? "Relèvement indisponible" : moved ? "Mesuré avant le déplacement" : "Relèvement mesuré par la station");
+    } else {
+      digital("STATION VDF", "—", "", "Sélectionnez un relèvement à demander.");
+    }
+    description = "Le relèvement est mesuré pendant votre émission radio. Faites une nouvelle demande après un déplacement.";
+  } else {
+    const slant = dmeDistance(stationReading.ground, state.altitude);
+    status = "NM";
+    compact = "DME · " + number(slant) + " NM";
+    digital("DISTANCE OBLIQUE", number(slant), "NM", number(stationReading.ground) + " NM à l’horizontale");
+    description = "À la verticale de la station, le DME affiche encore la hauteur convertie en NM.";
+  }
+  text("signal", status);
+  $("signal").dataset.kind = kind;
+  text("instrument-description", description);
+  text("chart-instrument", compact);
+  if (hasDial) drawDial(mode, vor, stationReading.relative);
+}
+
+function render() {
+  const stationReading = bearings(state.plane, state.station, state.heading);
+  const stationSelected = state.target === "station";
+  const targetReading = stationSelected ? stationReading : bearings(state.plane, state.waypoint, state.heading);
+  const vor = vorReading(stationReading.inbound, state.obs);
+  drawChart(stationReading, targetReading);
+  showInstrument(stationReading, vor);
+
+  text("label-inbound", stationSelected ? "QDM" : "Relèvement");
+  text("label-outbound", stationSelected ? "QDR" : "Relèv. inverse");
+  text("description-inbound", stationSelected ? "Avion vers station" : "Avion vers repère");
+  text("description-outbound", stationSelected ? "Station vers avion" : "Repère vers avion");
+  text("metric-heading", degrees(state.heading));
+  text("metric-inbound", degrees(targetReading.inbound));
+  text("metric-outbound", degrees(targetReading.outbound));
+  text("metric-relative", degrees(targetReading.relative));
+  text("ground-distance", number(targetReading.ground) + " NM au sol");
+  text("plane-label", "AVION " + degrees(state.heading));
+
+  for (const key of ["obs", "heading", "altitude"]) {
+    const value = key === "altitude" ? number(state[key], 0) + " ft" : degrees(state[key]);
+    if ($(key).valueAsNumber !== state[key]) $(key).value = state[key];
+    $(key).setAttribute("aria-valuetext", value);
+    text(key + "-value", value);
+  }
+  for (const mode of modes) {
+    mode.setAttribute("aria-pressed", String(mode.dataset.mode === state.mode));
+  }
+}
+
+for (const marker of markers) {
+  const key = marker.dataset.marker;
+  marker.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0 || drag) return;
+    const rect = map.getBoundingClientRect();
+    const point = screen(state[key]);
+    drag = {
+      id: event.pointerId,
+      offsetX: event.clientX - rect.left - point.x,
+      offsetY: event.clientY - rect.top - point.y,
+    };
+    marker.classList.add("dragging");
+    marker.setPointerCapture(event.pointerId);
+  });
+  marker.addEventListener("pointermove", event => {
+    if (!drag || drag.id !== event.pointerId || !marker.hasPointerCapture(event.pointerId)) return;
+    const rect = map.getBoundingClientRect();
+    moveMarker(key, event.clientX - rect.left - drag.offsetX, event.clientY - rect.top - drag.offsetY, true);
+  });
+  marker.addEventListener("lostpointercapture", () => {
+    drag = null;
+    marker.classList.remove("dragging");
+  });
+  marker.addEventListener("keydown", event => {
+    const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const direction = directions[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const step = (event.shiftKey ? 1 : .25) * projection.scale;
+    const point = screen(state[key]);
+    moveMarker(key, point.x + direction[0] * step, point.y + direction[1] * step);
+  });
+}
+
+for (const button of modes) {
+  button.addEventListener("click", () => {
+    state.mode = button.dataset.mode;
+    scheduleRender();
+  });
+}
+for (const key of ["obs", "heading", "altitude"]) {
+  $(key).addEventListener("input", event => {
+    state[key] = event.target.valueAsNumber;
+    scheduleRender();
+  });
+}
+for (const button of document.querySelectorAll("[data-step]")) {
+  button.addEventListener("click", () => {
+    const key = button.dataset.control;
+    const value = state[key] + Number(button.dataset.step);
+    state[key] = key === "altitude" ? clamp(value, 0, 12000) : wrap(value);
+    scheduleRender();
+  });
+}
+for (const choice of document.querySelectorAll("[name=target]")) {
+  choice.addEventListener("change", () => {
+    state.target = choice.value;
+    scheduleRender();
+  });
+}
+for (const button of document.querySelectorAll("[data-request]")) {
+  button.addEventListener("click", () => {
+    const code = button.dataset.request;
+    const { plane, station, heading } = state;
+    const { inbound, outbound } = bearings(plane, station, heading);
+    state.reply = { code, value: code === "QDM" ? inbound : outbound, plane, station };
+    scheduleRender();
+  });
+}
+function loadScenario(scenario, mode = "vor") {
+  state = situation(scenario);
+  state.mode = mode;
+  document.querySelector('[name="target"][value="station"]').checked = true;
+  resizeMap();
+}
+$("reset").addEventListener("click", () => loadScenario(scenarios.inbound, state.mode));
+for (const button of document.querySelectorAll("[data-scenario]")) {
+  button.addEventListener("click", () => {
+    loadScenario(scenarios[button.dataset.scenario]);
+    markers[0].focus({ preventScroll: true });
+    map.scrollIntoView({ block: "start" });
+  });
+}
+
+loadScenario(scenarios.inbound);
+new ResizeObserver(resizeMap).observe(map);
+  </script>
+</body>
+</html>

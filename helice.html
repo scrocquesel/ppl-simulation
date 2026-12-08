@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Simulateur 3D interactif des forces sur une hélice pour le PPL théorique.">
+<meta name="theme-color" content="#f3f5ef">
+<title>Hélix | Laboratoire d’hélice</title>
+<style>
+:root{color-scheme:light;--paper:#f3f5ef;--white:#fcfdf9;--ink:#172a23;--muted:#52645a;--line:#dce4da;--green:#226347;--mint:#c1e9b5;--night:#132420;--lift:#87ddd2;--drag:#ffb784;--result:#dcf7a9;--wind:#a6b8d5;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*,*::before,*::after{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #337958;outline-offset:4px}button:disabled,input:disabled{cursor:default}button svg{width:18px;height:18px;display:block}button{color:inherit}output{font-variant-numeric:tabular-nums}p,h1,h2,h3{margin:0}svg{display:block}.wrap{width:min(1360px,calc(100% - 88px));margin-inline:auto}
+.top{background:var(--white);border-bottom:1px solid var(--line)}.top .wrap{height:68px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:12px}.brand strong{display:block;font-size:22px;letter-spacing:-.06em;line-height:1}.brand small{display:block;font:10px/1.1 var(--mono);letter-spacing:.11em;margin-top:5px;color:var(--muted)}.logo{width:39px;height:39px;padding:8px;color:#d9f4b7;background:var(--night);border-radius:11px}.soft-button{display:inline-flex;align-items:center;gap:8px;background:var(--white);border:1px solid #d5dfd4;border-radius:8px;padding:9px 13px;font-size:14px;font-weight:600}.soft-button:hover{background:#e8f0e5}
+main{padding-block:36px 36px}.hero{margin-bottom:28px;display:flex;justify-content:space-between;align-items:end;gap:16px}.eyebrow{display:flex;align-items:center;gap:9px;color:var(--green);font:600 11px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase}.eyebrow::before{content:"";width:19px;border-top:1px solid currentColor}.hero h1{font:400 clamp(46px,6vw,76px)/1.01 Georgia,"Times New Roman",serif;letter-spacing:-.072em;margin:8px 0 11px}.hero p{font-size:16px;color:var(--muted);max-width:60ch;line-height:1.55}.hero-mark{align-self:end;color:var(--green);background:#e4eedf;border:1px solid #d9e7d5;border-radius:8px;font:11px/1 var(--mono);padding:11px;display:flex;align-items:center;gap:8px;white-space:nowrap;margin-bottom:3px}.hero-mark svg{width:15px;height:15px}
+.workspace{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}.panel{background:var(--white);border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 6px #263e2910}.settings{padding:21px 19px}.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.panel-heading h2{font-size:20px;letter-spacing:-.045em}.panel-heading .inline-icon{color:var(--green);width:20px;height:20px}.group{margin-top:22px}.field-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:650;font-size:14px}.field-title output{color:var(--green);background:#e8f1e4;border-radius:6px;padding:5px 7px;font:600 13px/1.2 var(--mono);white-space:nowrap}.segments{display:flex;gap:3px;background:#edf2eb;border:1px solid #e6ede4;border-radius:8px;padding:3px;margin-top:9px}.segments label{flex:1;cursor:pointer;min-width:0}.segments input{position:absolute;width:1px;height:1px;opacity:0}.segments span{display:block;text-align:center;border-radius:6px;padding:8px 3px;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}.segments input:checked+span{background:var(--white);color:var(--ink);box-shadow:0 1px 3px #12281b20}.segments input:focus-visible+span{outline:2px solid var(--green);outline-offset:1px}.range{width:100%;margin:12px 0 3px;height:19px;appearance:none;background:transparent;cursor:pointer;display:block;--progress:0%}.range::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,#42805e var(--progress),#dce7dc var(--progress))}.range::-moz-range-track{height:4px;border-radius:4px;background:#dce7dc}.range::-moz-range-progress{height:4px;background:#42805e}.range::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border:2px solid var(--white);box-shadow:0 0 0 1px #42805e;border-radius:50%;background:#42805e;margin-top:-5.5px}.range::-moz-range-thumb{width:12px;height:12px;border:2px solid var(--white);box-shadow:0 0 0 1px #42805e;border-radius:50%;background:#42805e}.range:disabled{opacity:.52}.ends{display:flex;justify-content:space-between;color:var(--muted);font:11px/1.2 var(--mono)}.field-note{color:var(--muted);font-size:12px;line-height:1.45;margin-top:6px}.control-foot{border-top:1px solid var(--line);padding-top:15px;margin-top:19px;display:flex;justify-content:space-between;align-items:center;gap:8px}.link-button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--green);padding:3px 0;font-size:13px;font-weight:650}.link-button:hover{text-decoration:underline}.link-button svg{width:15px;height:15px}
+.view{overflow:hidden}.view-head{min-height:60px;padding:10px 15px 10px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px}.tabs{display:flex;gap:2px;background:#eef2ec;padding:3px;border-radius:8px}.tabs button{border:0;background:none;padding:7px 9px;border-radius:6px;font-size:13px;white-space:nowrap;font-weight:600;color:var(--muted)}.tabs button[aria-selected="true"]{background:#254b3b;color:#fff}.tabs button:hover:not([aria-selected="true"]){background:#e0e9dd}.stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 42% 52%,#203a30 0%,#152823 57%,#10201d 100%);height:clamp(360px,34vw,478px);color:#e4f0e5}.stage::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#9fbca12b .8px,transparent .8px);background-size:18px 18px;mask-image:linear-gradient(#000c,#0003)}.stage svg.plot{width:100%;height:100%;position:relative;touch-action:pan-y}.stage[data-view="space"] .plot{cursor:grab;touch-action:none}.stage.is-dragging .plot{cursor:grabbing}.stage-label{display:flex;align-items:center;gap:7px;position:absolute;top:15px;left:15px;pointer-events:none;padding:7px 8px;border:1px solid #436256;border-radius:5px;background:#152823d9;color:#b9d1c1;font:10px/1 var(--mono);letter-spacing:.1em}.stage-label::before{content:"";width:6px;height:6px;background:#b9e89e;border-radius:50%}.stage-tools{display:flex;gap:5px;position:absolute;right:13px;top:13px}.stage-tools[hidden]{display:none}.stage-tools button,.play{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #476358;background:#142822f0;color:#e3f0e5;border-radius:7px;min-width:34px;height:34px;padding:0 7px}.stage-tools button:hover,.play:hover{background:#345045}.play{position:absolute;left:14px;bottom:13px;padding:0 9px;font-size:12px;font-weight:600}.play svg{width:14px;height:14px}.stage-hint{position:absolute;bottom:20px;right:14px;color:#bacdc1;font:10px/1.2 var(--mono);pointer-events:none;text-align:right}.legend{display:flex;gap:7px 17px;flex-wrap:wrap;padding:9px 14px;min-height:43px;align-items:center}.legend button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:4px 0;color:var(--muted);font-size:12px;font-weight:650;white-space:nowrap}.legend button[aria-pressed="false"]{opacity:.64;text-decoration:line-through}.swatch{width:14px;border-top:2px solid var(--vector);position:relative}.swatch::after{content:"";width:5px;height:5px;border-right:2px solid var(--vector);border-top:2px solid var(--vector);transform:rotate(45deg);position:absolute;right:0;top:-3.5px}.wind-swatch{border-top-style:dashed}
+.readouts{margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metric{padding:12px 14px 13px;min-width:0}.metric h3{font-size:13px;font-weight:650;color:var(--muted);display:flex;align-items:center;gap:7px}.metric h3::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dot);flex:none}.metric .value{display:block;margin:4px 0 2px;font:600 26px/1.1 var(--mono);letter-spacing:-.055em;white-space:nowrap}.metric .unit{font-size:13px;color:var(--muted);letter-spacing:0;margin-left:4px}.metric p{font-size:11px;color:var(--muted);line-height:1.35}.explain{margin-top:16px;display:flex;align-items:center;gap:12px;padding:13px 15px;background:#e6eee2;border:1px solid #dbe7d7;border-radius:12px}.explain svg{flex:none;width:19px;height:19px;color:var(--green)}.explain p{font-size:13px;line-height:1.5;color:#344b3b}.explain strong{color:var(--ink)}
+.plot text{font:600 12px var(--mono);paint-order:stroke;stroke:#182b24;stroke-width:3px;stroke-linejoin:round}.plot .diagram-note{font-size:11px;font-weight:400}.plot .key-point{stroke:#152923;stroke-width:1.5}.plot .guide{fill:none;stroke:#668e79;stroke-width:1;stroke-dasharray:4 5}.plot .axis{fill:none;stroke:#789c87;stroke-width:1.1}.plot .force{fill:none;stroke-width:2.4;stroke-linecap:round}.plot .projection{fill:none;stroke-width:1.4;stroke-dasharray:4 4}.plot .blade-shape{stroke:#c9dfd0;stroke-width:.35;stroke-linejoin:round}
+dialog{margin:auto;max-width:min(590px,calc(100% - 32px));border:1px solid var(--line);border-radius:16px;padding:22px 24px;color:var(--ink);background:var(--white);box-shadow:0 18px 80px #12251a50}dialog::backdrop{background:#0b1c16a8}dialog h2{font:400 33px/1.1 Georgia,serif;letter-spacing:-.05em}dialog p,dialog li{font-size:15px;line-height:1.55;color:var(--muted)}dialog p{margin-top:14px}dialog ul{padding-left:22px;margin:12px 0}dialog li+li{margin-top:7px}dialog strong{color:var(--ink)}
+@media(max-width:1050px){.wrap{width:calc(100% - 48px)}.workspace{grid-template-columns:258px minmax(0,1fr);gap:13px}.settings{padding:17px 15px}.stage{height:390px}.tabs button{padding-inline:7px}}
+@media(max-width:800px){.wrap{width:calc(100% - 34px)}main{padding-top:25px}.hero{margin-bottom:20px}.hero-mark{display:none}.workspace{grid-template-columns:minmax(0,1fr)}.settings{order:2}.settings .controls{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.stage{height:clamp(325px,61vw,450px)}.explain{margin-top:12px}}
+@media(max-width:470px){.top .wrap{height:58px}.wrap{width:calc(100% - 24px)}.hero h1{font-size:clamp(41px,10.6vw,51px)}.hero p{font-size:14px}.view-head{align-items:flex-start;flex-direction:column;padding:11px}.tabs{width:100%}.tabs button{flex:1;padding-inline:4px;font-size:12px}.stage{height:340px}.stage-label{font-size:9px;left:9px}.stage-tools{right:8px}.play{left:8px}.stage-hint{right:8px;font-size:9px}.legend{gap:4px 12px;padding:6px 10px}.readouts{gap:6px}.metric{padding:9px 7px}.metric h3{font-size:11px;gap:4px}.metric .value{font-size:20px}.metric p{font-size:10px}.settings .controls{gap:0 12px}.field-title{font-size:12px}.field-title output{font-size:12px;padding:4px}.segments span{font-size:12px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<symbol id="i-prop" viewBox="0 0 24 24"><path d="M11 10C7 8 7 3 10 2c2.5-.8 4 2.8 2.6 7.7m1.3 2.1c3.9-2.7 8.4-1.6 8.3 1.4-.1 2.7-4.1 3.2-8.5.5m-2.4.4c.5 4.7-2.7 8.1-5.3 6.7-2.1-1.2-.5-5 3.7-7.5"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5c-2-2-6-2-9-1v15c3-1 7-1 9 1 2-2 6-2 9-1V4c-3-1-7-1-9 1zm0 0v15"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h7m4 0h5M4 12h3m4 0h9M4 18h10m4 0h2"/><circle cx="13" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7m-1-7V4m0 6h6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="3"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+</defs></svg>
+<header class="top"><div class="wrap">
+  <div class="brand"><svg class="logo" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-prop"/></svg><div><strong>Hélix</strong><small>LABORATOIRE DE VOL</small></div></div>
+  <button class="soft-button" id="open-guide"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-book"/></svg>Guide des forces</button>
+</div></header>
+<main class="wrap">
+  <div class="hero"><div><div class="eyebrow">PPL théorique · Mécanique du vol</div><h1>Comprendre l’hélice.</h1><p>Explorez les forces sur une pale. Modifiez le vent, le régime et le pas pour observer leurs effets en 3D et en coupe.</p></div><div class="hero-mark"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><use href="#i-target"/></svg>SECTION À 75 % DU RAYON</div></div>
+  <div class="workspace">
+    <aside class="settings panel" aria-labelledby="settings-title">
+      <div class="panel-heading"><h2 id="settings-title">Paramètres</h2><svg class="inline-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><use href="#i-sliders"/></svg></div>
+      <div class="controls">
+        <div class="group"><div class="field-title" id="pitch-type-label">Type d’hélice</div><div class="segments" role="radiogroup" aria-labelledby="pitch-type-label"><label><input type="radio" name="pitch-type" value="fixed" checked><span>Pas fixe</span></label><label><input type="radio" name="pitch-type" value="variable"><span>Pas variable</span></label></div></div>
+        <div class="group"><label class="field-title" for="air">Vent axial <output id="air-value" for="air">80 kt</output></label><input class="range" type="range" id="air" min="0" max="180" value="80" aria-describedby="air-note"><div class="ends"><span>0 kt</span><span>180 kt</span></div><p class="field-note" id="air-note">Vitesse de l’air arrivant de face.</p></div>
+        <div class="group"><label class="field-title" for="rpm">Régime hélice <output id="rpm-value" for="rpm">2 200 tr/min</output></label><input class="range" type="range" id="rpm" min="0" max="3000" step="50" value="2200"><div class="ends"><span>0</span><span>3 000 tr/min</span></div></div>
+        <div class="group"><label class="field-title" for="pitch">Angle de calage β <output id="pitch-value" for="pitch">24°</output></label><input class="range" type="range" id="pitch" min="5" max="45" value="24" disabled aria-describedby="pitch-note"><div class="ends"><span>5°</span><span>45°</span></div><p class="field-note" id="pitch-note">Choisissez « Pas variable » pour régler le calage.</p></div>
+      </div>
+      <div class="control-foot"><button class="link-button" id="reset"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-reset"/></svg>Réglages initiaux</button></div>
+    </aside>
+    <section aria-labelledby="visual-title">
+      <div class="view panel">
+        <div class="view-head"><div class="panel-heading"><h2 id="visual-title">Visualisation</h2></div><div class="tabs" role="tablist" aria-label="Plan de visualisation">
+          <button type="button" role="tab" id="tab-space" data-view="space" aria-selected="true" aria-controls="stage">Vue 3D</button>
+          <button type="button" role="tab" id="tab-axial" data-view="axial" aria-selected="false" aria-controls="stage" tabindex="-1">Plan axial</button>
+          <button type="button" role="tab" id="tab-disc" data-view="disc" aria-selected="false" aria-controls="stage" tabindex="-1">Plan du disque</button>
+          <button type="button" role="tab" id="tab-profile" data-view="profile" aria-selected="false" aria-controls="stage" tabindex="-1">Profil de pale</button>
+        </div></div>
+        <div class="stage" id="stage" data-view="space" role="tabpanel" tabindex="0" aria-labelledby="tab-space">
+          <svg class="plot" id="plot" role="img" aria-labelledby="plot-title" viewBox="0 0 920 420" preserveAspectRatio="xMidYMid meet"><title id="plot-title">Forces aérodynamiques sur l’hélice, en trois dimensions</title><defs id="plot-defs"></defs><g id="scene"></g></svg>
+          <div class="stage-label" id="view-label">PERSPECTIVE 3D</div>
+          <div class="stage-tools" id="camera-tools" aria-label="Caméra 3D">
+            <button type="button" id="zoom-out" aria-label="Réduire le zoom" title="Réduire le zoom"></button><button type="button" id="zoom-in" aria-label="Augmenter le zoom" title="Augmenter le zoom"></button><button type="button" id="camera-reset" aria-label="Recentrer la vue 3D" title="Recentrer la vue 3D"></button>
+          </div>
+          <button type="button" class="play" id="play"></button><span class="stage-hint" id="stage-hint">Glisser pour tourner · zoom + / −</span>
+        </div>
+        <div class="legend" aria-label="Afficher ou masquer les vecteurs">
+          <button type="button" data-vector="lift" aria-pressed="true" style="--vector:#328577"><span class="swatch" aria-hidden="true"></span>Portance</button>
+          <button type="button" data-vector="drag" aria-pressed="true" style="--vector:#ad5328"><span class="swatch" aria-hidden="true"></span>Traînée</button>
+          <button type="button" data-vector="result" aria-pressed="true" style="--vector:#638521"><span class="swatch" aria-hidden="true"></span>Résultante</button>
+          <button type="button" data-vector="wind" aria-pressed="true" style="--vector:#647898"><span class="swatch wind-swatch" aria-hidden="true"></span>Vent relatif</button>
+          <button type="button" data-vector="advance" aria-pressed="true" style="--vector:#36729e"><span class="swatch" aria-hidden="true"></span>Avancement</button>
+          <button type="button" data-vector="rotation" aria-pressed="true" style="--vector:#7355a6"><span class="swatch" aria-hidden="true"></span>Rotation</button>
+        </div>
+      </div>
+      <div class="readouts" aria-label="Mesures sur la section de pale">
+        <article class="metric panel" style="--dot:#7ca542"><h3>Poussée locale</h3><div class="value"><output id="thrust"></output><span class="unit">N</span></div><p>Suivant l’axe de l’hélice</p></article>
+        <article class="metric panel" style="--dot:#bd704b"><h3>Effort tangentiel</h3><div class="value"><output id="tangent"></output><span class="unit">N</span></div><p>Positif dans le sens de rotation</p></article>
+        <article class="metric panel" style="--dot:#448f80"><h3>Incidence α</h3><div class="value"><output id="alpha"></output><span class="unit">°</span></div><p>Calage β moins angle d’inflow φ</p></article>
+      </div>
+    </section>
+  </div>
+  <div class="explain"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><use href="#i-info"/></svg><p id="view-note"></p></div>
+</main>
+<dialog id="guide"><div class="panel-heading"><h2>Guide des forces</h2><form method="dialog"><button class="soft-button">Fermer</button></form></div>
+<p>Le repère suit une section située à <strong>75 % du rayon</strong> d’une pale. Le vent d’avancement est dirigé vers l’arrière de l’avion (−X). Le vent dû à la rotation est dirigé à l’opposé du mouvement local de la pale (−T). Placées bout à bout, ces deux flèches donnent le vent relatif.</p>
+<ul><li><strong>Portance</strong> · perpendiculaire au vent relatif.</li><li><strong>Traînée</strong> · parallèle au vent relatif et dans le sens de l’écoulement.</li><li><strong>Résultante</strong> · somme des deux forces. Sa projection axiale donne la poussée. Sa projection tangentielle peut freiner ou entraîner l’hélice.</li></ul>
+<p>Dans le <strong>profil de pale</strong>, φ est l’angle d’inflow (inclinaison de l’écoulement) et β l’angle de calage. Leur différence donne l’incidence α. Essayez d’augmenter le vent en gardant le régime et le calage fixes.</p>
+<p>Modèle pédagogique local avec un rayon de 1 m et un écoulement axial uniforme. Les valeurs sont des estimations pour une section de référence. L’animation de rotation est ralentie.</p>
+</dialog>
+<noscript><p>Activez JavaScript pour utiliser le simulateur.</p></noscript>
+<script>
+'use strict';
+const rad = Math.PI / 180;
+const station = .75;
+const referenceArea = .02;
+const fixedPitch = 24;
+const colors = {lift:'#87ddd2', drag:'#ffb784', result:'#dcf7a9', wind:'#a6b8d5', advance:'#8cceff', rotation:'#cfb6ff'};
+const vectorNames = {lift:'Portance', drag:'Traînée', result:'Résultante', wind:'Vent relatif', advance:'Avancement', rotation:'Rotation'};
+const windVectors = new Set(['wind','advance','rotation']);
+const views = {
+  space: ['PERSPECTIVE 3D', 'Forces aérodynamiques sur l’hélice, en trois dimensions', 'En 3D', 'Le point jaune suit une section de pale. La portance et la traînée s’y additionnent pour donner la résultante. Utilisez les coupes pour isoler ses composantes.'],
+  axial: ['COUPE AXIALE · X–R', 'Projection des forces et du vent dans le plan axial', 'Dans le plan axial', 'La poussée est la projection de la résultante sur X. Le vent relatif se projette sur X et se confond ici avec la composante d’avancement, dirigée vers l’arrière.'],
+  disc: ['PLAN DU DISQUE · T–R', 'Projection des forces et du vent dans le plan du disque', 'Dans le plan du disque', 'L’effort tangentiel et le vent dû à la rotation se lisent sur T. Un effort négatif freine la rotation. Le vent relatif se projette ici à l’opposé du mouvement de la pale.'],
+  profile: ['COUPE DE PALE · T–X', 'Profil de pale, angles et composantes des forces et du vent', 'Sur le profil de pale', 'Suivez l’avancement puis la rotation, bout à bout. Leur somme donne le vent relatif. Son inclinaison φ fixe l’incidence α, égale à β moins φ.']
+};
+const initialCamera = {yaw:-.78, pitch:.45, zoom:1};
+const initialPhase = 2.65;
+const $ = id => document.getElementById(id);
+const air = $('air'), rpm = $('rpm'), pitch = $('pitch'), stage = $('stage'), plot = $('plot');
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const enabled = new Set(Object.keys(colors));
+const number = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0});
+const angle = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1,minimumFractionDigits:1});
+let camera = {...initialCamera};
+let view = 'space', phase = initialPhase, playing = false, previousTime, frame, drag, solution;
+let width = 920;
+
+function solve(airKnots, revolutions, degrees) {
+  const axial = airKnots * 1852 / 3600;
+  const tangential = station * revolutions * 2 * Math.PI / 60;
+  const speed = Math.hypot(axial, tangential);
+  const beta = degrees * rad;
+  const phi = speed === 0 ? null : Math.atan2(axial, tangential);
+  const alpha = phi === null ? null : beta - phi;
+  // shortcut: generic sectional polar, replace with measured polars and induced flow for performance prediction.
+  const a = alpha ?? 0;
+  const cl = 2 * Math.PI * a / (1 + (a / .24) ** 2) * Math.cos(a) ** 2;
+  const cd = .015 + .045 * cl ** 2 + 1.1 * Math.sin(a) ** 2;
+  const pressureArea = .5 * 1.225 * speed ** 2 * referenceArea;
+  const lift = [pressureArea * cl * Math.cos(phi ?? 0), -pressureArea * cl * Math.sin(phi ?? 0)];
+  const drag = [-pressureArea * cd * Math.sin(phi ?? 0), -pressureArea * cd * Math.cos(phi ?? 0)];
+  return {beta, phi, alpha, lift, drag, result:[lift[0] + drag[0], lift[1] + drag[1]], wind:[-axial, -tangential], advance:[-axial, 0], rotation:[0, -tangential]};
+}
+
+const rounded = value => Math.abs(value) < .5 ? '0' : number.format(value).replace('-', '−');
+const degrees = value => value === null ? '—' : angle.format(Math.abs(value) < .00087 ? 0 : value / rad).replace('-', '−');
+const fmt = value => Math.round(value * 100) / 100;
+const pos = point => point.map(fmt).join(',');
+const add = ([x,y],[u,v]) => [x+u,y+v];
+const line = (a,b,attrs='') => `<path d="M${pos(a)}L${pos(b)}" ${attrs}/>`;
+const path = (points,attrs='') => `<path d="M${points.map(pos).join('L')}" ${attrs}/>`;
+const closed = (points,attrs='') => `<polygon points="${points.map(pos).join(' ')}" ${attrs}/>`;
+const circle = ([x,y],r,attrs='') => `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="${r}" ${attrs}/>`;
+const label = ([x,y],str,color='#adccba',attrs='') => `<text x="${fmt(x)}" y="${fmt(y)}" fill="${color}" ${attrs}>${str}</text>`;
+const useIcon = name => `<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-${name}"/></svg>`;
+$('zoom-out').innerHTML = useIcon('minus');
+$('zoom-in').innerHTML = useIcon('plus');
+$('camera-reset').innerHTML = useIcon('target');
+$('plot-defs').innerHTML = Object.entries({...colors,axis:'#789c87'}).map(([name,color]) =>
+  `<marker id="end-${name}" viewBox="0 0 9 8" refX="8" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L9 4L0 8L2 4Z" fill="${color}"/></marker>`).join('') + `
+  <linearGradient id="blade-fill" x1="0" y1="1" x2="1" y2="0" gradientUnits="objectBoundingBox"><stop stop-color="#658677"/><stop offset=".49" stop-color="#dcefe1"/><stop offset="1" stop-color="#8bad9d"/></linearGradient>
+  <linearGradient id="hub-fill" x2="0" y2="1"><stop stop-color="#dbece1"/><stop offset=".48" stop-color="#a0bbac"/><stop offset="1" stop-color="#557464"/></linearGradient>
+  <radialGradient id="ground-fade"><stop stop-color="#93ba9d" stop-opacity=".16"/><stop offset="1" stop-color="#93ba9d" stop-opacity="0"/></radialGradient>`;
+
+function arrow(a,b,key,attrs='') {
+  if (Math.hypot(b[0]-a[0], b[1]-a[1]) < 4) return '';
+  return line(a,b,`class="${key === 'axis' ? 'axis' : 'force'}" stroke="${colors[key] ?? '#789c87'}" marker-end="url(#end-${key})" ${attrs}`);
+}
+
+function vectorLength(key, scale) {
+  return solution[key].map(value => value * (windVectors.has(key) ? .72 : scale));
+}
+
+function drawVectors(point, project, scale) {
+  const ends = [];
+  const [x,t] = vectorLength('wind',scale);
+  const tail = project(-x,-t);
+  const corner = project(0,-t);
+  const midpoint = (a,b) => [(a[0]+b[0])/2,(a[1]+b[1])/2];
+  const vectors = [
+    ['wind',tail,point,tail],
+    ['advance',tail,corner,midpoint(tail,corner)],
+    ['rotation',corner,point,add(midpoint(corner,point),[0,12])]
+  ];
+  for (const key of ['drag','lift','result']) {
+    const tip = project(...vectorLength(key,scale));
+    vectors.push([key,point,tip,tip]);
+  }
+  let arrows = '';
+  for (const [key,start,tip,end] of vectors) {
+    if (!enabled.has(key)) continue;
+    const arrowLine = arrow(start,tip,key,key === 'wind' ? 'stroke-dasharray="6 5"' : '');
+    if (!arrowLine) continue;
+    arrows += arrowLine;
+    ends.push({key, end});
+  }
+  const placed = [];
+  return arrows + ends.map(({key,end}) => {
+    const right = end[0] >= point[0];
+    const textWidth = vectorNames[key].length * 7.3;
+    const x = right ? Math.min(end[0]+8,width-textWidth-10) : Math.max(end[0]-8,textWidth+10);
+    let y = Math.max(43, Math.min(end[1] + (end[1] > point[1] ? 13 : -8), 381));
+    const left = right ? x : x-textWidth;
+    while (placed.some(entry => Math.abs(entry.y-y) < 15 && left < entry.right+5 && left+textWidth > entry.left-5)) y -= 16;
+    placed.push({left,right:left+textWidth,y});
+    return label([x,y],vectorNames[key],colors[key],right ? '' : 'text-anchor="end"');
+  }).join('');
+}
+
+function drawSpace(scale) {
+  const center = [width * .465,222];
+  const cy = Math.cos(camera.yaw), sy = Math.sin(camera.yaw);
+  const cp = Math.cos(camera.pitch), sp = Math.sin(camera.pitch);
+  const size = (width < 620 ? 128 : 155) * camera.zoom;
+  const project = ([x,y,z]) => [center[0]+size*(cy*x+sy*y),center[1]+size*(sp*(-sy*x+cy*y)-cp*z)];
+  const depth = ([x,y,z]) => cp*(-sy*x+cy*y)+sp*z;
+  const place = (x,r,t,a = phase) => [x,r*Math.cos(a)-t*Math.sin(a),r*Math.sin(a)+t*Math.cos(a)];
+  const ring = Array.from({length:73},(_,index) => project(place(0,1.04,0,index / 72 * Math.PI * 2)));
+  let geometry = `<ellipse cx="${center[0]}" cy="344" rx="${width*.37}" ry="69" fill="url(#ground-fade)"/>`;
+  if (width >= 600) {
+    for (let i=-5;i<=5;i++) {
+      const p = i*.34;
+      geometry += line(project([-2.2,p,-1.03]),project([2.2,p,-1.03]),'stroke="#86ab93" opacity=".15"');
+      geometry += line(project([p,-1.7,-1.03]),project([p,1.7,-1.03]),'stroke="#86ab93" opacity=".15"');
+    }
+  }
+  geometry += closed(ring,'fill="#93b99c" fill-opacity=".045" stroke="#7aa88c" stroke-opacity=".78" stroke-dasharray="4 6"');
+  for(let i=0;i<24;i++) {
+    const a = i * Math.PI / 12;
+    geometry += line(project(place(0,1.04,0,a)),project(place(0,i % 6 === 0 ? 1.12 : 1.075,0,a)),'stroke="#86a999" opacity=".62"');
+  }
+  geometry += line(project([-.94,0,0]),project([.73,0,0]),'class="guide"');
+  const axisTip = project([1.37,0,0]);
+  geometry += arrow(project([.52,0,0]),axisTip,'axis') + label(add(axisTip,[7,4]),'X');
+
+  const mesh = [];
+  const face = (points,fill,opacity=1) => mesh.push({points,fill,opacity,depth:points.reduce((sum,p)=>sum+depth(p),0)/points.length});
+  const rows = [[.1,-.068,.068],[.24,-.084,.097],[.44,-.088,.12],[.67,-.08,.129],[.83,-.056,.122],[.95,-.023,.102],[.99,.005,.071],[1,.025,.048]];
+  for (const a of [phase,phase+Math.PI]) {
+    const sections = rows.map(([r,back,front]) => {
+      const beta = solution.beta + (.75-r)*.31;
+      const edge = (chord, thickness) => place(Math.sin(beta)*chord+Math.cos(beta)*thickness,r,Math.cos(beta)*chord-Math.sin(beta)*thickness,a);
+      return [edge(back,0),edge((front+back)*.5,.024),edge(front,0),edge((front+back)*.5,-.012)];
+    });
+    for(let i=1;i<sections.length;i++) {
+      for(let j=0;j<4;j++) {
+        const k = (j+1)%4;
+        face([sections[i-1][j],sections[i][j],sections[i][k],sections[i-1][k]],['#9cb9aa','#d0e6d8','#7d9d90','#57786b'][j]);
+      }
+    }
+  }
+  const profile = [[-.27,.142],[-.145,.147],[-.12,.148],[.06,.134],[.18,.096],[.25,.049],[.275,0]];
+  for(let i=1;i<profile.length;i++) {
+    for(let j=0;j<28;j++) {
+      const a = j / 28 * Math.PI * 2, b = (j+1) / 28 * Math.PI * 2;
+      const [x,r] = profile[i-1], [xx,rr] = profile[i];
+      const light = (Math.sin((a+b)/2)+1)*.5;
+      const shade = Math.round(92+120*light-(i===1 ? 17 : 0));
+      face([place(x,r,0,a),place(xx,rr,0,a),place(xx,rr,0,b),place(x,r,0,b)],`rgb(${shade-12},${shade+7},${shade})`,.999);
+    }
+  }
+  mesh.sort((a,b)=>a.depth-b.depth);
+  geometry += mesh.map(({points,fill,opacity})=>closed(points.map(project),`fill="${fill}" stroke="${opacity === 1 ? '#c1d9cb' : fill}" stroke-width="${opacity === 1 ? '.45' : '.8'}" stroke-linejoin="round"`)).join('');
+  const point = project(place(0,station,0));
+  const section = project(place(0,1.29,0));
+  const left = section[0] < center[0];
+  geometry += line(point,section,'class="guide"') + label(add(section,[left?-4:4,0]),'r = 0,75 m','#c5ddca',left?'text-anchor="end"':'');
+  geometry += drawVectors(point,(x,t)=>project(place(x/size,station,t/size)),scale);
+  return geometry + circle(point,6,'fill="#daf5a3" class="key-point"') + circle(point,10,'fill="none" stroke="#d8f6a8" stroke-opacity=".55"');
+}
+
+function drawSection(scale) {
+  const profile = view === 'profile', disc = view === 'disc';
+  const center = [width*(profile?.49:.47),profile?222:230];
+  const point = profile ? center : add(center,[0,-85]);
+  const project = (x,t) => add(point, profile ? [t,-x] : [disc?t:x,0]);
+  const horizontal = profile || disc ? 'T' : 'X';
+  const vertical = profile ? 'X' : 'R';
+  const axisLeft = Math.min(width*.37,300), axisRight = Math.min(width*.40,310);
+  let geometry = '';
+  if (profile) {
+    geometry += line(add(center,[-axisLeft,0]),add(center,[axisRight,0]),'class="guide"');
+    geometry += line(add(center,[0,130]),add(center,[0,-146]),'class="guide"');
+    geometry += arrow(add(center,[axisRight-30,0]),add(center,[axisRight,0]),'axis');
+    geometry += arrow(add(center,[0,-115]),add(center,[0,-146]),'axis');
+    const chord = [Math.cos(solution.beta),-Math.sin(solution.beta)];
+    const chordPoint = (u,v) => add(point,[u*chord[0]-v*chord[1],u*chord[1]+v*chord[0]]);
+    const points = [[-68,0],[-45,-7],[-14,-12],[21,-14],[48,-11],[65,-5],[68,1],[59,7],[37,10],[4,9],[-30,5]].map(([u,v])=>chordPoint(u,v));
+    geometry += closed(points,'fill="url(#blade-fill)" fill-opacity=".83" class="blade-shape"');
+    geometry += line(chordPoint(-78,0),chordPoint(134,0),'stroke="#abd99e" stroke-width="1.15" stroke-dasharray="5 4"');
+    const arc = (r,start,end,color,name) => {
+      if (Math.abs(end-start)<.03) return '';
+      const at = a => add(point,[r*Math.cos(a),-r*Math.sin(a)]);
+      const mid = (start+end)/2;
+      return `<path d="M${pos(at(start))}A${r},${r} 0 0 ${end>start?0:1} ${pos(at(end))}" stroke="${color}" fill="none"/>` + label(add(at(mid),[6,-3]),name,color);
+    };
+    geometry += arc(77,0,solution.beta,'#b3dda6','β');
+    if (solution.phi !== null) {
+      const guide = 121;
+      geometry += line(point,add(point,[guide*Math.cos(solution.phi),-guide*Math.sin(solution.phi)]),'stroke="#a6b8d5" stroke-dasharray="3 4" opacity=".7"');
+      geometry += arc(105,0,solution.phi,'#a6b8d5','φ');
+      geometry += arc(126,solution.phi,solution.beta,'#f1d49b','α');
+    }
+    if (enabled.has('result')) {
+      const [x,t] = vectorLength('result',scale), tip = project(x,t);
+      geometry += line(project(x,0),tip,'class="projection" stroke="#dcf7a9" opacity=".75"');
+      geometry += line(project(0,t),tip,'class="projection" stroke="#dcf7a9" opacity=".75"');
+      geometry += arrow(point,project(x,0),'result','opacity=".62"') + arrow(point,project(0,t),'result','opacity=".62"');
+    }
+    geometry += drawVectors(point,project,scale);
+    geometry += label([20,372],`β ${degrees(solution.beta)}°   ·   φ ${solution.phi === null ? '—' : degrees(solution.phi)+'°'}   ·   α ${solution.alpha === null ? '—' : degrees(solution.alpha)+'°'}`,'#c7ddce','class="diagram-note"');
+  } else {
+    if (disc) geometry += circle(center,114,'fill="#82ad95" fill-opacity=".06" stroke="#81a895" stroke-dasharray="4 5"');
+    const blade = [[-11,0],[-12,-35],[-13,-82],[-8,-106],[0,-114],[10,-105],[13,-70],[9,-25],[9,0]];
+    for (const sign of [-1,1]) {
+      geometry += closed(blade.map(([x,y])=>add(center,[x*(disc?1.38:.64)*sign,y*sign])),'fill="url(#blade-fill)" class="blade-shape"');
+    }
+    geometry += disc ? circle(center,19,'fill="url(#hub-fill)" stroke="#c6e0d1"') : `<ellipse cx="${center[0]}" cy="${center[1]}" rx="29" ry="17" fill="url(#hub-fill)" stroke="#c6e0d1"/>`;
+    geometry += line(add(center,[-axisLeft,0]),add(center,[axisRight,0]),'class="guide"');
+    geometry += arrow(add(center,[axisRight-32,0]),add(center,[axisRight,0]),'axis');
+    geometry += arrow(add(center,[0,-15]),add(center,[0,-145]),'axis');
+    geometry += line(add(point,[-axisLeft,0]),add(point,[axisRight,0]),'class="guide"');
+    geometry += label(add(point,[13,25]),'r = 0,75 m','#c5ddca','class="diagram-note"');
+    // Stagger the origins along R to keep collinear projections individually readable.
+    const component = disc ? 'rotation' : 'advance';
+    const rows = {lift:-42,drag:-20,result:0,wind:43,[component]:72};
+    for (const key of Object.keys(rows)) {
+      if (!enabled.has(key)) continue;
+      const [x,t] = vectorLength(key,scale), end = project(x,t);
+      const start = add(point,[0,rows[key]]);
+      const tip = [end[0],start[1]];
+      const arrowLine = arrow(start,tip,key,key === 'wind' ? 'stroke-dasharray="6 5"' : '');
+      const right = tip[0] >= start[0];
+      const value = solution[key][disc ? 1 : 0];
+      const suffix = arrowLine || windVectors.has(key) ? '' : ` · ${rounded(value)} N`;
+      geometry += arrowLine + label(add(tip,[right?8:-8,-6]),vectorNames[key]+suffix,colors[key],right?'':'text-anchor="end"');
+    }
+  }
+  return geometry + label(add(center,[axisRight+9,4]),horizontal) + label(add(center,[7,-143]),vertical) + circle(point,5,'fill="#daf5a3" class="key-point"');
+}
+
+function render() {
+  const largest = Math.max(...['lift','drag','result'].map(key=>Math.hypot(...solution[key])));
+  const scale = Math.min(.54, (width < 620 ? 113 : 156) / largest);
+  $('scene').innerHTML = view === 'space' ? drawSpace(scale) : drawSection(scale);
+}
+
+function update() {
+  const variable = document.querySelector('[name="pitch-type"]:checked').value === 'variable';
+  pitch.disabled = !variable;
+  const beta = variable ? Number(pitch.value) : fixedPitch;
+  $('pitch-note').textContent = variable ? 'Calage mesuré sur la section observée.' : 'Choisissez « Pas variable » pour régler le calage.';
+  for (const [input,value,unit] of [[air,+air.value,' kt'],[rpm,+rpm.value,' tr/min'],[pitch,beta,'°']]) {
+    $(input.id+'-value').textContent = number.format(value)+unit;
+    input.setAttribute('aria-valuetext', number.format(value)+unit);
+    input.style.setProperty('--progress', `${100*(value-Number(input.min))/(Number(input.max)-Number(input.min))}%`);
+  }
+  solution = solve(+air.value,+rpm.value,beta);
+  $('thrust').textContent = rounded(solution.result[0]);
+  $('tangent').textContent = rounded(solution.result[1]);
+  $('alpha').textContent = degrees(solution.alpha);
+  $('alpha').nextElementSibling.hidden = solution.alpha === null;
+  $('play').disabled = +rpm.value === 0;
+  if (+rpm.value === 0 && playing) setPlaying(false);
+  render();
+}
+
+function sizePlot() {
+  const bounds = plot.getBoundingClientRect();
+  width = Math.max(490,Math.min(990,Math.round(bounds.width / Math.max(1,bounds.height) * 420)));
+  plot.setAttribute('viewBox',`0 0 ${width} 420`);
+  render();
+}
+
+function animate(time) {
+  if (previousTime !== undefined) phase = (phase+Math.min(time-previousTime,60)/1000 * Number(rpm.value)/60 * 2*Math.PI/65) % (2*Math.PI);
+  previousTime = time;
+  render();
+  frame = requestAnimationFrame(animate);
+}
+
+function setPlaying(state) {
+  playing = state;
+  cancelAnimationFrame(frame);
+  previousTime = undefined;
+  $('play').innerHTML = useIcon(playing?'pause':'play') + (playing?'Pause':'Animer');
+  $('play').title = playing ? 'Mettre la rotation en pause' : 'Observer la rotation au ralenti';
+  if (playing) frame = requestAnimationFrame(animate);
+}
+
+function selectView(next) {
+  view = next;
+  const [stamp,title,noteTitle,note] = views[view];
+  const is3d = view === 'space';
+  if (!is3d && playing) setPlaying(false);
+  stage.dataset.view = view;
+  stage.setAttribute('aria-labelledby','tab-'+view);
+  $('view-label').textContent = stamp;
+  $('plot-title').textContent = title;
+  $('camera-tools').hidden = !is3d;
+  $('play').style.display = is3d ? '' : 'none';
+  $('stage-hint').textContent = is3d ? 'Glisser pour tourner · zoom + / −' : 'Projection sur la section de pale';
+  $('view-note').innerHTML = `<strong>${noteTitle}.</strong> ${note}`;
+  for (const tab of tabs) {
+    const selected = tab.dataset.view === view;
+    tab.setAttribute('aria-selected',selected);
+    tab.tabIndex = selected ? 0 : -1;
+  }
+  render();
+}
+
+function changeZoom(factor) {
+  camera.zoom = Math.max(.60,Math.min(1.55,camera.zoom*factor));
+  render();
+}
+
+function moveCamera(yaw,pitchDelta) {
+  camera.yaw += yaw;
+  camera.pitch = Math.max(-1.28,Math.min(1.28,camera.pitch+pitchDelta));
+  render();
+}
+
+for (const input of document.querySelectorAll('input')) input.addEventListener('input',update);
+for (const tab of tabs) {
+  tab.addEventListener('click',()=>selectView(tab.dataset.view));
+  tab.addEventListener('keydown',event=>{
+    const index = tabs.indexOf(tab);
+    const next = {ArrowLeft:(index-1+tabs.length)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    tabs[next].focus();
+    selectView(tabs[next].dataset.view);
+  });
+}
+for (const button of document.querySelectorAll('[data-vector]')) {
+  button.addEventListener('click',()=>{
+    const key = button.dataset.vector;
+    if (enabled.has(key)) enabled.delete(key);
+    else enabled.add(key);
+    button.setAttribute('aria-pressed',enabled.has(key));
+    render();
+  });
+}
+$('play').addEventListener('click',()=>setPlaying(!playing));
+$('zoom-out').addEventListener('click',()=>changeZoom(1/1.15));
+$('zoom-in').addEventListener('click',()=>changeZoom(1.15));
+$('camera-reset').addEventListener('click',()=>{camera = {...initialCamera}; render();});
+$('open-guide').addEventListener('click',()=>$('guide').showModal());
+$('reset').addEventListener('click',()=>{
+  air.value = air.defaultValue;
+  rpm.value = rpm.defaultValue;
+  pitch.value = pitch.defaultValue;
+  document.querySelector('[name="pitch-type"][value="fixed"]').checked = true;
+  phase = initialPhase;
+  camera = {...initialCamera};
+  setPlaying(false);
+  update();
+});
+plot.addEventListener('pointerdown',event=>{
+  if (view !== 'space' || event.button !== 0 || drag) return;
+  drag = {id:event.pointerId,x:event.clientX,y:event.clientY};
+  plot.setPointerCapture(event.pointerId);
+  stage.classList.add('is-dragging');
+});
+plot.addEventListener('pointermove',event=>{
+  if (drag?.id !== event.pointerId) return;
+  moveCamera((event.clientX-drag.x)*.009,(event.clientY-drag.y)*.009);
+  drag.x = event.clientX;
+  drag.y = event.clientY;
+});
+plot.addEventListener('lostpointercapture',event=>{
+  if (drag?.id !== event.pointerId) return;
+  drag = null;
+  stage.classList.remove('is-dragging');
+});
+stage.addEventListener('keydown',event=>{
+  if (view !== 'space' || event.target !== stage) return;
+  const directions = {ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]};
+  if (directions[event.key]) moveCamera(...directions[event.key]);
+  else if (event.key === '+' || event.key === '=') changeZoom(1.15);
+  else if (event.key === '-') changeZoom(1/1.15);
+  else return;
+  event.preventDefault();
+});
+update();
+setPlaying(false);
+selectView(view);
+sizePlot();
+new ResizeObserver(sizePlot).observe(plot);
+</script>
+</body>
+</html>
