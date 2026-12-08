@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Simulateur PPL des forces en vol et du facteur de charge en fonction de l’inclinaison et de la pente.">
+<meta name="theme-color" content="#f2f5f7">
+<title>Ailes en vol · Simulateurs PPL</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f2f5f7;
+  --panel: #fff;
+  --ink: #172a3d;
+  --muted: #4b6376;
+  --line: #d7e2e8;
+  --blue: #205978;
+  --navy: #112639;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); }
+a { color: var(--blue); }
+button, input { font: inherit; }
+button { color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid #297499; outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+header { background: var(--panel); border-bottom: 1px solid var(--line); }
+.wrap { width: min(1260px, calc(100% - 64px)); margin-inline: auto; }
+header .wrap { height: 62px; display: flex; align-items: center; }
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 720; }
+.brand svg { width: 34px; height: 34px; padding: 6px; border-radius: 9px; background: var(--navy); color: #b7e5ff; }
+main { padding-block: 34px 42px; }
+.hero { margin-bottom: 24px; }
+.eyebrow { color: var(--blue); font: 650 12px var(--mono); letter-spacing: .10em; text-transform: uppercase; }
+h1 { margin: 5px 0 8px; font: 400 clamp(43px, 6vw, 72px)/1.04 Georgia, serif; letter-spacing: -.06em; }
+.hero p { max-width: 70ch; color: var(--muted); line-height: 1.5; }
+.workbench { display: grid; grid-template-columns: minmax(240px, 278px) minmax(0, 1fr); gap: 15px; align-items: start; }
+.card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 2px 6px #19334a0b; min-width: 0; }
+.controls { padding: 17px; }
+h2 { font-size: 19px; line-height: 1.2; letter-spacing: -.027em; }
+h3 { font-size: 15px; }
+.presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-block: 12px 19px; }
+.presets button, .benchmarks button {
+  min-height: 36px; border: 1px solid var(--line); border-radius: 7px; background: #f4f8fa; font-size: 13px; font-weight: 620;
+}
+.presets button:last-child { grid-column: 1 / -1; }
+.presets button[aria-pressed="true"], .presets button:hover, .benchmarks button:hover { background: #deedf5; border-color: #9dc2d7; color: #123f5a; }
+.field { margin-block: 14px; }
+.field label { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 14px; font-weight: 650; }
+.field output { padding: 3px 6px; border-radius: 5px; background: #e8f2f7; color: #134664; font: 650 13px var(--mono); text-align: center; min-width: 44px; }
+.field input { display: block; width: 100%; margin: 8px 0 2px; accent-color: #2f769c; }
+.range-ends { display: flex; justify-content: space-between; color: var(--muted); font: 11px var(--mono); }
+.transient { display: flex; align-items: start; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
+.transient input { accent-color: #2f769c; margin: 4px 0 0; }
+.transient small { display: block; color: var(--muted); margin-top: 3px; font-size: 12px; line-height: 1.35; }
+.visual { overflow: hidden; }
+.visual h2 { padding: 14px 16px; }
+.diagrams { display: grid; grid-template-columns: 1fr 1fr; background: var(--navy); color: #e3eef6; }
+figure { margin: 0; min-width: 0; }
+.diagrams figure + figure { border-left: 1px solid #385267; }
+.diagrams figcaption { padding: 12px 0 0 15px; color: #c4d9e7; font: 650 11px var(--mono); letter-spacing: .10em; text-transform: uppercase; }
+.diagram { width: 100%; height: auto; display: block; background-image: radial-gradient(circle, #a5c4db26 1px, transparent 1px); background-size: 20px 20px; }
+.diagram text { font: 700 13px var(--mono); paint-order: stroke; stroke: #112639; stroke-width: 3px; stroke-linejoin: round; }
+.diagram .annotation { fill: #bdcfdf; font: 500 11px var(--mono); }
+.legend { display: flex; gap: 5px 12px; flex-wrap: wrap; padding: 9px 13px; }
+.legend button { display: inline-flex; gap: 6px; align-items: center; border: 0; background: transparent; padding: 3px 0; font-size: 12px; font-weight: 630; color: var(--muted); }
+.legend button[aria-pressed="false"] { text-decoration: line-through; opacity: .7; }
+.key { width: 13px; height: 3px; background: var(--key); border-radius: 2px; }
+.readings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 10px; }
+.readings article { padding: 10px 12px; }
+.readings h3 { font-size: 13px; color: var(--muted); }
+.readings output { display: block; color: var(--navy); font: 640 clamp(21px, 3.2vw, 30px)/1.3 var(--mono); white-space: nowrap; letter-spacing: -.06em; }
+.readings p { font-size: 12px; color: var(--muted); }
+.explanation { padding: 10px 13px; margin: 10px 0 0; border-radius: 9px; border: 1px solid #cfe2ee; background: #e4f0f7; color: #204760; font-size: 14px; line-height: 1.5; }
+.learning { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 15px; margin-top: 17px; }
+.learning .card { padding: 17px; }
+.chart-key { display: flex; flex-wrap: wrap; gap: 5px 16px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.chart-key span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-key i { width: 13px; border-top: 2px solid #246f97; }
+.chart-key span + span i { border-top: 2px dashed #894894; }
+#chart { display: block; width: 100%; height: auto; max-height: 315px; }
+#chart text { font: 500 13px var(--mono); fill: #4b6376; }
+.benchmarks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.benchmarks button { display: grid; align-content: center; gap: 1px; min-height: 46px; }
+.benchmarks button span { color: var(--blue); font: 600 12px var(--mono); }
+.notes p { margin-top: 10px; color: var(--muted); line-height: 1.5; font-size: 14px; }
+.notes strong { color: var(--ink); }
+.notes details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 14px; }
+.notes summary { cursor: pointer; font-weight: 650; }
+@media (max-width: 950px) {
+  .wrap { width: calc(100% - 36px); }
+  .workbench { grid-template-columns: minmax(220px, .7fr) minmax(0, 1.3fr); gap: 10px; }
+  .diagrams { grid-template-columns: 1fr; }
+  .diagrams figure + figure { border-left: 0; border-top: 1px solid #385267; }
+  .diagram { max-height: 260px; }
+}
+@media (max-width: 680px) {
+  .wrap { width: calc(100% - 24px); }
+  main { padding-block: 23px 26px; }
+  .hero { margin-bottom: 15px; }
+  .workbench, .learning { grid-template-columns: 1fr; }
+  .controls, .learning .card { padding: 12px; }
+  .presets { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 10px; }
+  .presets button:last-child { grid-column: span 2; }
+  .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { margin: 4px 0 11px; }
+  .field label { flex-wrap: wrap; }
+  .readings article { padding: 7px; }
+  .readings h3 { font-size: 12px; }
+  .readings p { font-size: 11px; }
+  .diagram { max-height: 232px; }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="./">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15v-3l7-1 1-7h2l1 7 7 1v3l-7-1-1 4 3 1v2l-4-1-4 1v-2l3-1-1-4z"/></svg>Simulateurs PPL</a></div></header>
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">Mécanique du vol</div>
+    <h1>Ailes en vol</h1>
+    <p>Comparez les forces en palier, en montée, en descente et en virage. Retrouvez les inclinaisons et les facteurs de charge à connaître pour le PPL.</p>
+  </section>
+  <div class="workbench">
+    <section class="controls card" aria-labelledby="controls-title">
+      <h2 id="controls-title">Situation de vol</h2>
+      <div class="presets" role="group" aria-label="Situations de référence">
+        <button type="button" data-bank="0" data-slope="0" aria-pressed="false">Palier</button>
+        <button type="button" data-bank="0" data-slope="20" aria-pressed="false">Montée</button>
+        <button type="button" data-bank="0" data-slope="-20" aria-pressed="false">Descente</button>
+        <button type="button" data-bank="0" data-slope="0" data-unload aria-pressed="false">Mise en descente</button>
+        <button type="button" data-bank="60" data-slope="0" aria-pressed="true">Virage à 60° en palier</button>
+      </div>
+      <div class="sliders">
+        <div class="field"><label for="bank">Inclinaison φ <output id="bank-value" for="bank">60°</output></label><input id="bank" type="range" min="0" max="70" value="60"><div class="range-ends"><span>0°</span><span>70°</span></div></div>
+        <div class="field"><label for="slope">Pente γ <output id="slope-value" for="slope">0°</output></label><input id="slope" type="range" min="-30" max="30" value="0"><div class="range-ends"><span>−30°</span><span>+30°</span></div></div>
+      </div>
+      <label class="transient"><input id="unload" type="checkbox"><span>Courber la trajectoire vers le bas <small>Exemple instantané à −0,4 g suivant la normale à la trajectoire.</small></span></label>
+    </section>
+    <section aria-labelledby="forces-title">
+      <div class="visual card">
+        <h2 id="forces-title">Forces et résultantes</h2>
+        <div class="diagrams">
+          <figure><figcaption id="side-title">Vue de côté</figcaption><svg id="side" class="diagram" viewBox="0 0 420 258" role="img" aria-labelledby="side-title"></svg></figure>
+          <figure><figcaption id="rear-title">Vue de l’arrière</figcaption><svg id="rear" class="diagram" viewBox="0 0 420 258" role="img" aria-labelledby="rear-title"></svg></figure>
+        </div>
+        <div class="legend" id="legend" role="group" aria-label="Vecteurs des forces"></div>
+      </div>
+      <div class="readings">
+        <article class="card"><h3>Facteur de charge n</h3><output id="load">2,00</output><p>Portance ÷ poids</p></article>
+        <article class="card"><h3>Portance</h3><output id="lift">200 %</output><p>Du poids</p></article>
+        <article class="card"><h3>Force nette</h3><output id="net">173 %</output><p>Du poids</p></article>
+      </div>
+      <p class="explanation" id="explanation"></p>
+    </section>
+  </div>
+  <div class="learning">
+    <section class="card" aria-labelledby="curve-title">
+      <h2 id="curve-title">Facteur de charge selon l’inclinaison</h2>
+      <div class="chart-key"><span><i></i>Virage en palier</span><span id="current-key" hidden><i></i>Pente et courbure choisies</span></div>
+      <svg id="chart" viewBox="0 0 505 263" role="img" aria-label="Facteur de charge n selon l’inclinaison, de 0 à 70 degrés"></svg>
+      <div class="benchmarks" id="benchmarks" role="group" aria-label="Valeurs remarquables en palier"></div>
+    </section>
+    <section class="card notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">À retenir pour le PPL</h2>
+      <p><strong>Résultante aérodynamique R<sub>a</sub>.</strong> C’est la somme de la portance, perpendiculaire à la trajectoire, et de la traînée, opposée au mouvement. Le bilan <strong>ΣF</strong> ajoute le poids et la traction.</p>
+      <p><strong>Virage coordonné en palier.</strong> La composante verticale de la portance équilibre le poids, donc <strong>n = 1 / cos φ</strong>. Sa composante horizontale fait tourner l’avion. À <strong>60°</strong>, <strong>n = 2</strong> et la vitesse de décrochage augmente d’environ <strong>41 %</strong> à configuration identique.</p>
+      <p><strong>Montée et descente stabilisées en ligne droite.</strong> La portance équilibre la composante du poids perpendiculaire à la trajectoire. Ainsi <strong>n = cos γ</strong>. À ±20° de pente, <strong>n ≈ 0,94</strong> dans les deux cas.</p>
+      <details><summary>Hypothèses du simulateur</summary><p>Vitesse constante et virage coordonné. La traction est alignée sur la trajectoire. La traînée représente l’avion entier et prend une valeur illustrative adaptée à la pente. Les vecteurs sont rapportés au poids et les deux vues utilisent la même échelle.</p><p>En régime stabilisé, la pente et l’inclinaison sont constantes. Avec l’option de courbure, le calcul représente un instant où la pente diminue. Le facteur de charge est sans unité. Une valeur de 2 correspond à une charge de 2 g selon la normale de l’avion.</p></details>
+    </section>
+  </div>
+  <noscript><p>Activez JavaScript pour manipuler les forces et les réglages.</p></noscript>
+</main>
+<script>
+'use strict';
+const rad = Math.PI / 180;
+const unloadAcceleration = -.4;
+
+function loadFactor(bank, slope = 0, normalAcceleration = 0) {
+  return (Math.cos(slope * rad) + normalAcceleration) / Math.cos(bank * rad);
+}
+
+function solve(bank, slope, normalAcceleration = 0) {
+  const phi = bank * rad;
+  const gamma = slope * rad;
+  const n = loadFactor(bank, slope, normalAcceleration);
+  const sum = (a,b) => a.map((value,i) => value + b[i]);
+  const along = value => [value * Math.cos(gamma), 0, value * Math.sin(gamma)];
+  const dragRatio = Math.max(.12, -Math.sin(gamma));
+  const portance = n * Math.cos(phi);
+  const lift = [-portance * Math.sin(gamma), n * Math.sin(phi), portance * Math.cos(gamma)];
+  const weight = [0,0,-1];
+  const drag = along(-dragRatio);
+  const thrust = along(dragRatio + Math.sin(gamma));
+  const aero = sum(lift, drag);
+  const net = sum(weight, sum(thrust, aero));
+  return {n, lift, weight, drag, thrust, aero, net};
+}
+
+const forces = {
+  lift:   {symbol:'L', name:'Portance', screen:'#82e8e4', key:'#237a77'},
+  weight: {symbol:'P', name:'Poids', screen:'#ffc48d', key:'#a15a24'},
+  thrust: {symbol:'T', name:'Traction', screen:'#adea9d', key:'#39763a'},
+  drag:   {symbol:'D', name:'Traînée', screen:'#ffa99b', key:'#a64c40'},
+  aero:   {symbol:'Rₐ', name:'Résultante aéro.', screen:'#dec0ff', key:'#7852a0'},
+  net:    {symbol:'ΣF', name:'Bilan des forces', screen:'#f7e590', key:'#7f6a17'}
+};
+const $ = id => document.getElementById(id);
+const bankInput = $('bank'), slopeInput = $('slope'), unloadInput = $('unload');
+const presets = [...document.querySelectorAll('.presets button')];
+const enabled = new Set(Object.keys(forces));
+const fr = new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const signed = new Intl.NumberFormat('fr-FR',{signDisplay:'exceptZero'});
+const landmarks = [0,30,45,60];
+$('legend').innerHTML = Object.entries(forces).map(([id,f]) =>
+  `<button type="button" data-force="${id}" aria-pressed="true"><span class="key" style="--key:${f.key}" aria-hidden="true"></span>${f.name}</button>`
+).join('');
+$('benchmarks').innerHTML = landmarks.map(bank =>
+  `<button type="button" data-bank="${bank}" aria-label="${bank} degrés en palier, facteur de charge ${fr.format(loadFactor(bank))}">${bank}°<span>${fr.format(loadFactor(bank))}</span></button>`
+).join('');
+
+const sidePlane = `
+  <path d="M-59 8Q-65 3-56 1L-27-4-15-17H10L24-5 49-3Q68-2 68 4Q68 9 53 10L-49 14Z" fill="#afc7d7"/>
+  <path d="M-56 4-68-22h8l21 24m33 6-16 21h10l26-18" fill="#80a1b6" stroke="#bcd4e5" stroke-width="1"/>
+  <path d="M-21-5-13-14H8L17-5Z" fill="#304e64"/>
+  <path d="M-39 8H38" stroke="#e1eff8" stroke-opacity=".65"/>
+`;
+const rearPlane = `
+  <path d="M-113 0-23-8H23l90 8v4L21 5l-13 9H-8L-21 5l-92-1Z" fill="#a8c4d6" stroke="#d7e8f2"/>
+  <path d="M-27 4-13-1h26l14 5m-8-16 2-4h-42l2 4H-4v7h8v-7z" fill="#81a3ba"/>
+  <ellipse rx="11" ry="12" cy="3" fill="#d5e6f0" stroke="#86a8bd" stroke-width="2"/>
+  <path d="M-7 0 0-4l7 4" fill="none" stroke="#4a6b80" stroke-width="2"/>
+`;
+
+function drawDiagram(svg, result, bank, slope, scale, rear) {
+  const x = 210, y = 136;
+  const planeRotation = rear ? Math.atan2(Math.sin(bank*rad), Math.cos(bank*rad)*Math.cos(slope*rad)) / rad : -slope;
+  const arrows = [];
+  const labels = [];
+  const markers = Object.entries(forces).map(([id,f]) =>
+    `<marker id="${svg.id}-${id}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 8 4 0 8 2 4Z" fill="${f.screen}"/></marker>`
+  ).join('');
+  for (const [id,f] of Object.entries(forces)) {
+    if (!enabled.has(id)) continue;
+    const dx = result[id][rear ? 1 : 0] * scale;
+    const dy = -result[id][2] * scale;
+    if (Math.hypot(dx,dy) < 3) continue;
+    const endX = x + dx, endY = y + dy;
+    const dash = id === 'aero' || id === 'net' ? 'stroke-dasharray="5 4"' : '';
+    arrows.push(`<path d="M${x},${y}L${endX},${endY}" stroke="${f.screen}" stroke-width="2.5" stroke-linecap="round" ${dash} marker-end="url(#${svg.id}-${id})"/>`);
+    const right = dx >= 0;
+    const labelX = endX + (right ? 8 : -8);
+    const baseline = Math.max(13,Math.min(endY + (dy > 8 ? 12 : -6),247));
+    const labelY = [0,16,-16,32,-32,48,-48].map(offset => baseline + offset).find(candidate =>
+      candidate >= 13 && candidate <= 247 && labels.every(label => Math.abs(label.x-labelX) >= 32 || Math.abs(label.y-candidate) >= 15)
+    ) ?? baseline;
+    labels.push({x:labelX,y:labelY,right,f});
+  }
+  const route = rear ? '' :
+    `<path d="M-164 0H164l-8-4m8 4-8 4" stroke="#91b8cb" stroke-dasharray="3 5" fill="none" transform="translate(${x} ${y}) rotate(${-slope})"/><text x="16" y="29" class="annotation">Trajectoire ${signed.format(slope)}°</text>`;
+  svg.innerHTML = `<defs>${markers}</defs>
+    <path d="M16 ${y}H404" fill="none" stroke="#48667a" stroke-dasharray="3 5"/>
+    <text x="350" y="${y+15}" class="annotation">Horizon</text>${route}
+    <g transform="translate(${x} ${y}) rotate(${planeRotation})">${rear ? rearPlane : sidePlane}</g>
+    ${arrows.join('')}
+    <circle cx="${x}" cy="${y}" r="3.6" fill="#eefaff" stroke="#102639"/>
+    ${labels.map(({x,y,right,f})=>`<text x="${x}" y="${y}" text-anchor="${right?'start':'end'}" fill="${f.screen}">${f.symbol}</text>`).join('')}`;
+}
+
+function drawChart(bank, slope, normalAcceleration) {
+  const x = angle => 48 + 429 * angle / 70;
+  const y = n => 220 - 64 * n;
+  const selected = slope !== 0 || normalAcceleration !== 0;
+  const curve = (slope, acceleration) => Array.from({length:71},(_,i) =>
+    `${i?'L':'M'}${x(i).toFixed(1)} ${y(loadFactor(i,slope,acceleration)).toFixed(1)}`
+  ).join(' ');
+  const ticks = [0,1,2,3].map(n =>
+    `<path d="M48 ${y(n)}H477" stroke="#dce6ec"/><text x="38" y="${y(n)+4}" text-anchor="end">${n}</text>`
+  ).join('');
+  const angles = [...landmarks,70].map(angle =>
+    `<text x="${x(angle)}" y="243" text-anchor="middle">${angle}°</text>`
+  ).join('');
+  const marks = landmarks.map(angle =>
+    `<circle cx="${x(angle)}" cy="${y(loadFactor(angle))}" r="3.5" fill="#246f97"/>`
+  ).join('');
+  const currentY = y(loadFactor(bank,slope,normalAcceleration));
+  const currentX = x(bank);
+  $('current-key').style.display = selected ? '' : 'none';
+  $('current-key').hidden = !selected;
+  $('chart').innerHTML = `${ticks}${angles}
+    <text x="12" y="25">n</text>
+    <path d="${curve(0,0)}" fill="none" stroke="#246f97" stroke-width="2.6"/>${marks}
+    ${selected ? `<path d="${curve(slope,normalAcceleration)}" fill="none" stroke="#894894" stroke-width="2.4" stroke-dasharray="5 4"/>` : ''}
+    <path d="M${currentX} 220V${currentY}" stroke="#8ba9ba" stroke-dasharray="3 4"/>
+    <circle cx="${currentX}" cy="${currentY}" r="6" fill="${selected?'#894894':'#246f97'}" stroke="#fff" stroke-width="2"/>`;
+}
+
+function render() {
+  const bank = +bankInput.value, slope = +slopeInput.value;
+  const normalAcceleration = unloadInput.checked ? unloadAcceleration : 0;
+  const result = solve(bank,slope,normalAcceleration);
+  const net = Math.hypot(...result.net);
+  const scale = 116 / Math.max(1.35,result.n);
+  $('bank-value').textContent = bank + '°';
+  $('slope-value').textContent = signed.format(slope) + '°';
+  $('load').textContent = fr.format(result.n);
+  $('lift').textContent = Math.round(result.n * 100) + ' %';
+  $('net').textContent = Math.round(net * 100) + ' %';
+  for (const button of presets) {
+    const active = +button.dataset.bank === bank && +button.dataset.slope === slope && button.hasAttribute('data-unload') === unloadInput.checked;
+    button.setAttribute('aria-pressed',active);
+  }
+  let explanation = 'En palier rectiligne stabilisé, les quatre forces s’équilibrent. La portance vaut le poids et n vaut 1.';
+  if (unloadInput.checked) explanation = 'Pendant la mise en descente, le bilan des forces comporte une composante dirigée vers le bas de la trajectoire. La portance et le facteur de charge diminuent à inclinaison égale.';
+  else if (bank !== 0) explanation = slope === 0
+    ? 'En virage en palier, la composante verticale de la portance équilibre le poids. La force nette est horizontale et pointe vers l’intérieur du virage.'
+    : 'En virage à pente constante, une force nette horizontale fait tourner l’avion. La portance équilibre le poids projeté dans le plan perpendiculaire à la trajectoire et fournit l’effort latéral.';
+  else if (slope !== 0) explanation = 'En ligne droite à pente constante, la portance équilibre la composante du poids perpendiculaire à la trajectoire. Le facteur de charge est inférieur à 1. ' + (slope > 0
+    ? 'La traction compense la traînée et la composante du poids qui s’oppose à la montée.'
+    : 'La composante du poids le long de la pente aide l’avion à avancer et réduit la traction nécessaire.');
+  $('explanation').textContent = explanation;
+  drawDiagram($('side'),result,bank,slope,scale,false);
+  drawDiagram($('rear'),result,bank,slope,scale,true);
+  drawChart(bank,slope,normalAcceleration);
+}
+
+for (const input of [bankInput,slopeInput,unloadInput]) input.addEventListener('input',render);
+for (const button of document.querySelectorAll('[data-bank]')) {
+  button.addEventListener('click',() => {
+    bankInput.value = button.dataset.bank;
+    slopeInput.value = button.dataset.slope ?? 0;
+    unloadInput.checked = button.hasAttribute('data-unload');
+    render();
+  });
+}
+for (const button of $('legend').querySelectorAll('button')) {
+  button.addEventListener('click',() => {
+    const id = button.dataset.force;
+    if (enabled.has(id)) enabled.delete(id);
+    else enabled.add(id);
+    button.setAttribute('aria-pressed',enabled.has(id));
+    render();
+  });
+}
+render();
+</script>
+</body>
+</html>
