@@ -1,0 +1,1202 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Simulateur météo PPL pour suivre les fronts, les isobares, les nuages et le vent au passage d’une perturbation sur la France.">
+<title>Météorologie · Simulateurs PPL</title>
+<style>
+:root {
+  --ink: var(--foreground, #132940);
+  --muted-ink: #5b6d84;
+  --line: var(--border, #dce5ef);
+  --paper: var(--card, #fff);
+  --quiet: #edf3fa;
+  --selected: #e8f1ff;
+  --action: #1759ad;
+  --map: #142b44;
+  --sky: #193753;
+  --cold: #75beff;
+  --warm: #ff9185;
+  --occluded: #d3a9ff;
+  --station: #ffdc80;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: light dark;
+  background: #f3f5f9;
+  color: var(--ink);
+  font-family: var(--font-sans, "Inter", "Segoe UI", system-ui, sans-serif);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(100% - 24px, 920px); margin: 18px auto 28px; }
+button, select, input { font: inherit; }
+button, select { cursor: pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {
+  outline: 2px solid #599aff;
+  outline-offset: 3px;
+}
+h1, h2, p { margin: 0; }
+header { padding: 10px 0 16px; }
+.home-link { display: inline-block; margin-bottom: 12px; color: var(--ink); font-size: 13px; }
+.home-link:focus-visible { outline: 2px solid #599aff; outline-offset: 3px; }
+.context { color: #3871af; font: 700 11px/1.3 var(--mono); letter-spacing: .11em; text-transform: uppercase; }
+h1 { margin-top: 6px; font-size: clamp(29px, 5.2vw, 43px); letter-spacing: -.052em; line-height: 1.06; }
+header p { margin-top: 7px; color: var(--muted-ink); font-size: 13px; line-height: 1.45; }
+.choice, .settings, .transport, .layers { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.choice { gap: 8px; margin-bottom: 12px; }
+.choice button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  flex: 1 1 140px;
+  padding: 7px 10px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.choice button[aria-pressed=true] { border-color: #5894dc; background: var(--selected); color: #18395d; }
+.choice strong, .choice small { display: block; }
+.choice strong { font-size: 13px; }
+.choice small { margin-top: 2px; color: var(--muted-ink); font-size: 11px; }
+.action { background: var(--action); color: white; }
+.settings { justify-content: space-between; gap: 8px 14px; padding: 0 0 10px; }
+.settings label, .layers label { display: inline-flex; gap: 5px; align-items: center; }
+.settings label, .layers { font-size: 11px; font-weight: 650; color: var(--muted-ink); }
+.settings select {
+  max-width: 100%;
+  min-height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 5px;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 12px;
+}
+.layers { gap: 8px; }
+input { accent-color: var(--action); }
+.layers input { margin: 0; }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  overflow: hidden;
+  min-width: 0;
+}
+.panel-head { display: flex; align-items: center; justify-content: space-between; min-height: 36px; gap: 5px; padding: 6px 9px; }
+.panel-head h2, .observer h2 { font-size: 13px; letter-spacing: -.015em; }
+.panel-head span { font: 10px var(--mono); color: var(--muted-ink); text-align: right; }
+.map-actions { display: flex; align-items: center; gap: 7px; }
+.map-actions button {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 3px 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11px;
+}
+#layout[data-mode=synoptic] .views:has(> #mapPanel[data-expanded=true]) { grid-template-columns: minmax(0, 1fr); }
+#layout[data-mode=observer] #expandMap { display: none; }
+canvas { display: block; width: 100%; aspect-ratio: 11 / 7; background: var(--map); }
+.map-phase { margin: 0; padding: 5px 9px; color: var(--muted-ink); font-size: 11px; line-height: 1.4; }
+.wind-reference { display: flex; align-items: center; gap: 5px; }
+.wind-reference input { margin: 0; }
+.note a { color: inherit; }
+.fig-legend {
+  display: flex;
+  gap: 6px 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 6px 9px;
+  font-size: 10px;
+  color: var(--muted-ink);
+  min-height: 32px;
+}
+.fig-legend i { font: bold 13px/1 var(--mono); margin-right: 3px; vertical-align: middle; }
+.cold-key { color: #2374c6; }
+.warm-key { color: #c45043; }
+.occluded-key { color: #8052ba; }
+.isobar-key { color: #52718d; }
+.wind-key { color: #238175; }
+.station-key { color: #a36a10; }
+.observer { margin: 9px 0; padding: 9px 11px; }
+.observer-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 10px; }
+.station-sign { color: #a36a10; margin-right: 4px; }
+#windReadout { color: #286599; font: 700 11px var(--mono); }
+#observation { font-size: 12px; line-height: 1.45; margin-top: 4px; }
+.wind-rose {
+  display: none;
+  position: relative;
+  width: 106px;
+  height: 106px;
+  margin: 15px auto 13px;
+  border: 1px solid #95b4d6;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent 49.5%, #b8cce1 50%, transparent 50.5%),
+              linear-gradient(0deg, transparent 49.5%, #b8cce1 50%, transparent 50.5%);
+  color: #355875;
+  font: 700 10px var(--mono);
+}
+.wind-rose span { position: absolute; background: #e8f1ff; padding: 2px; }
+.wind-rose .north { top: 4px; left: 50%; transform: translateX(-50%); }
+.wind-rose .south { bottom: 4px; left: 50%; transform: translateX(-50%); }
+.wind-rose .west { left: 4px; top: 50%; transform: translateY(-50%); }
+.wind-rose .east { right: 4px; top: 50%; transform: translateY(-50%); }
+.wind-rose i {
+  position: absolute;
+  inset: 20px 45px;
+  background: #2264a6;
+  clip-path: polygon(50% 0, 100% 32%, 66% 25%, 66% 100%, 34% 100%, 34% 25%, 0 32%);
+  transform: rotate(var(--bearing, 0deg));
+}
+.timeline { padding: 8px 10px; margin-bottom: 9px; }
+.transport { gap: 8px; flex-wrap: nowrap; }
+.transport button {
+  min-height: 32px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+}
+.action { min-width: 73px; }
+.transport .reset { background: var(--quiet); color: #234b74; font-size: 16px; width: 32px; }
+.transport input { flex: 1; min-width: 40px; margin: 0; }
+#time { min-width: 44px; color: #286599; font: bold 12px var(--mono); text-align: right; }
+.stages { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 7px; }
+.stages button {
+  min-height: 30px;
+  padding: 3px 4px;
+  color: var(--muted-ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 10px;
+  line-height: 1.15;
+}
+.stages button:hover { border-color: var(--line); }
+.stages button[aria-current=true] { background: var(--selected); color: #154e90; font-weight: 750; }
+details { margin-top: 8px; }
+summary { color: var(--ink); cursor: pointer; font-size: 12px; font-weight: 700; padding: 8px 10px; }
+.note { margin-top: 6px; color: var(--muted-ink); font-size: 11px; line-height: 1.45; padding: 0 1px 5px; }
+[hidden] { display: none !important; }
+#layout[data-mode=observer] .views { grid-template-columns: minmax(0, 1fr) minmax(158px, .39fr); align-items: stretch; }
+#layout[data-mode=observer] .observer {
+  margin: 0;
+  background: #e8f1ff;
+  color: #18395d;
+  padding: 11px;
+}
+#layout[data-mode=observer] .observer-top { display: grid; gap: 8px; }
+#layout[data-mode=observer] .wind-rose { display: block; }
+#layout[data-mode=observer] #observation { margin-top: 10px; }
+@media (prefers-color-scheme: dark) {
+  :root { --ink: var(--foreground, #e1edff); --muted-ink: #a7bdd3; --line: var(--border, #334e6b); --paper: var(--card, #1d2c40); background: #142036; }
+  .context, #time, #windReadout { color: #8dbffc; }
+  .choice button[aria-pressed=true] small, #layout[data-mode=observer] #windReadout { color: #3c5976; }
+  .station-key { color: #e3b764; }
+  .cold-key { color: #7bc2ff; }
+  .warm-key { color: #ff988c; }
+  .occluded-key { color: #d8b6ff; }
+  .isobar-key { color: #a1b9d1; }
+  .wind-key { color: #83d8c6; }
+}
+@media (max-width: 540px) {
+  .views, #layout[data-mode=observer] .views { grid-template-columns: minmax(0, 1fr); }
+  #layout[data-mode=observer] .observer { grid-row: 1; }
+  #layout[data-mode=observer] .observer-top { display: flex; }
+  #layout[data-mode=observer] .wind-rose { float: right; width: 72px; height: 72px; margin: 7px 0 0 10px; }
+  .wind-rose i { inset: 19px 29px; }
+  #layout[data-mode=observer] #observation { margin-top: 4px; }
+}
+@media (max-width: 500px) {
+  .stages { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+<main id="layout" data-mode="synoptic">
+  <header>
+    <a class="home-link" href="index.html">← Simulateurs PPL</a>
+    <div class="context">Météorologie PPL · France</div>
+    <h1>Suivre une perturbation</h1>
+    <p>De l’ondulation sur l’Atlantique aux changements de ciel et de vent à Rennes.</p>
+  </header>
+
+  <div class="choice" role="group" aria-label="Présentation du simulateur">
+    <button type="button" data-mode-choice="synoptic" aria-pressed="true"><span><strong>Carte et coupe</strong><small>Lire les deux vues ensemble</small></span></button>
+    <button type="button" data-mode-choice="observer" aria-pressed="false"><span><strong>Au poste d’observation</strong><small>Suivre le passage à Rennes</small></span></button>
+  </div>
+
+  <div class="settings">
+    <label>Saison
+      <select id="season">
+        <option value="winter">Hiver · stable</option>
+        <option value="summer">Été · instable</option>
+      </select>
+    </label>
+    <label>Coupe
+      <select id="section">
+        <option value="station">Ouest–est · Rennes</option>
+        <option value="warm">À travers le front chaud</option>
+        <option value="cold">À travers le front froid</option>
+      </select>
+    </label>
+    <div class="layers" role="group" aria-label="Calques de la carte">
+      <label><input id="isobars" type="checkbox" checked> Isobares</label>
+      <label><input id="fronts" type="checkbox" checked> Fronts</label>
+      <label><input id="wind" type="checkbox" checked> Vent</label>
+    </div>
+  </div>
+
+  <section class="panel timeline" aria-label="Animation de la perturbation">
+    <div class="transport">
+      <button class="action" id="play" type="button">▶ Lire</button>
+      <button class="reset" id="reset" aria-label="Revenir à la formation" title="Revenir à la formation" type="button">↺</button>
+      <input id="progress" type="range" min="0" max="72" step="1" value="24" aria-label="Heure du scénario">
+      <output id="time" for="progress">H+24</output>
+    </div>
+    <div class="stages" aria-label="Phases">
+      <button type="button" data-hour="0">Ondulation</button>
+      <button type="button" data-hour="11">Creusement</button>
+      <button type="button" data-hour="17">Front chaud</button>
+      <button type="button" data-hour="24">Secteur chaud</button>
+      <button type="button" data-hour="34">Front froid</button>
+      <button type="button" data-hour="52">Occlusion</button>
+      <button type="button" data-hour="66">Comblement</button>
+    </div>
+  </section>
+
+  <div class="views" id="views">
+    <section class="panel" id="mapPanel" aria-labelledby="mapTitle">
+      <div class="panel-head"><h2 id="mapTitle">Carte au sol</h2><div class="map-actions"><span>Atlantique · Europe</span><button type="button" id="expandMap" aria-pressed="false">Agrandir</button></div></div>
+      <canvas id="map" role="img" aria-label="Carte de l’Atlantique et de l’Europe avec dépression, anticyclone, fronts, isobares, vent et position de Rennes."></canvas>
+      <p class="map-phase" id="mapPhase"></p>
+      <div class="fig-legend">
+        <span><i class="cold-key">▲</i>Froid</span>
+        <span><i class="warm-key">●</i>Chaud</span>
+        <span><i class="occluded-key">▲●</i>Occlus</span>
+        <span><i class="isobar-key">─</i>Isobares (hPa)</span>
+        <span>A anticyclone · D dépression</span>
+        <span><i class="wind-key">↗</i>Vent au sol</span>
+        <label class="wind-reference"><input id="windReference" type="checkbox"> Vent géostrophique à Rennes (pointillés)</label>
+      </div>
+    </section>
+    <section class="panel" id="cutPanel" aria-labelledby="cutTitle">
+      <div class="panel-head"><h2 id="cutTitle">Coupe verticale</h2><span id="cutMeta">Ouest → Est</span></div>
+      <canvas id="cut" role="img" aria-label="Coupe atmosphérique schématique des masses d’air, pentes frontales et nuages possibles."></canvas>
+      <div class="fig-legend" id="cutLegend"><span><i class="station-key">◆</i>Observateur fixe</span><span>Altitude en km · coupe schématique</span></div>
+    </section>
+  </div>
+
+  <section class="panel observer" id="observer" aria-labelledby="stationTitle">
+    <div class="observer-top">
+      <h2 id="stationTitle"><span class="station-sign" aria-hidden="true">◆</span>Rennes · <span id="phase"></span></h2>
+      <span id="windReadout"></span>
+    </div>
+    <div class="wind-rose" id="windRose" aria-hidden="true">
+      <span class="north">N</span><span class="east">E</span><span class="south">S</span><span class="west">O</span>
+      <i></i>
+    </div>
+    <p id="observation"></p>
+  </section>
+
+
+  <details class="panel" id="mapDrawer" hidden><summary>Afficher la carte au sol</summary></details>
+  <p class="note">Scénario schématique. Hiver stable et été instable sont les deux hypothèses de l’exercice. <a href="https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/">Fond de carte Natural Earth</a>.</p>
+</main>
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const state = { hour: 24, frame: 0, playing: false };
+const W = 440;
+const H = 280;
+const ground = 238;
+const station = [224, 167];
+const durationHours = Number($('progress').max);
+const mapScale = .64;
+const mapOffset = [52, 48];
+const color = { cold: '#75beff', warm: '#ff9185', occluded: '#d3a9ff', station: '#ffdc80', wind: '#a0edde' };
+const phaseButtons = [...document.querySelectorAll('[data-hour]')];
+const phaseChanges = [6, 15, 20, 32, 38, 44, 64];
+const textByPhase = [
+  ['En avant de la perturbation', 'Le front préexistant est encore sur l’Atlantique. Des cirrus peuvent précéder son arrivée.'],
+  ['Approche du front chaud', 'Ci/Cs, puis As. Les nuages s’épaississent et la base descend à l’approche du front.'],
+  ['Passage du front chaud', 'As puis Ns, avec pluie continue possible. Le vent tend à virer vers le sud-ouest.'],
+  ['Dans le secteur chaud', 'Stratus ou stratocumulus, plafond bas et bruine possibles.', 'Cumulus ou congestus si l’air humide est soulevé. Des averses sont possibles.'],
+  ['Passage du front froid', 'Précipitations possibles sous un Ns.', 'Averses et rafales possibles sous des TCU/Cb.'],
+  ['Dans la traîne', 'Cumulus, éclaircies et averses possibles dans l’air froid.'],
+  ['Dans la traîne', 'L’occlusion se développe au nord-est. À Rennes, éclaircies et averses restent possibles.'],
+  ['À l’arrière du système', 'La dépression se comble en s’éloignant. À Rennes, la pression remonte dans ce scénario.']
+];
+const mapByPhase = [
+  'Sur l’Atlantique, l’onde se forme le long d’un front quasi stationnaire. Ses symboles alternent de part et d’autre.',
+  'La pression baisse au centre de l’onde. Les fronts chaud et froid s’individualisent.',
+  'Le front chaud précède le front froid. Le secteur chaud s’étend entre les deux.',
+  'Le front froid gagne sur le front chaud près de la dépression. L’occlusion s’amorce.',
+  'Les fronts se rejoignent au point triple. En suivant le front violet vers D, on tourne dans le sens antihoraire.',
+  'Le front occlus continue de s’enrouler dans le sens antihoraire vers D, dont la pression remonte.'
+];
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function smooth(fraction) {
+  const t = clamp(fraction, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function interpolate(values, index) {
+  const lower = Math.min(Math.floor(index), values.length - 2);
+  return values[lower] + (values[lower + 1] - values[lower]) * (index - lower);
+}
+
+function scenario(hour) {
+  const i = hour / 8;
+  const center = [
+    interpolate([86, 114, 147, 195, 257, 313, 367, 418, 461, 506], i),
+    interpolate([143, 125, 108, 91, 77, 65, 54, 45, 37, 29], i)
+  ];
+  const high = [interpolate([-24, -19, -14, -8, 0, 10, 23, 45, 72, 98], i), 301 - hour * .53];
+  const cold = interpolate([47, 57, 91, 132, 203, 297, 382, 452, 508, 551], i);
+  const warm = interpolate([112, 151, 218, 278, 345, 407, 457, 504, 546, 577], i);
+  const development = smooth(hour / 11);
+  const occlusion = smooth((hour - 36) / 30);
+  const junctionAngle = .75;
+  const sweep = 1.05 + 2.25 * occlusion;
+  const occludedFront = Array.from({ length: 60 }, (_, index) => {
+    const t = index / 59;
+    // On the map, y increases downwards. From the triple point towards D, the angle decreases.
+    const angle = junctionAngle - sweep * (1 - t);
+    return [
+      center[0] + 87 * occlusion * t * Math.cos(angle),
+      center[1] + 76 * occlusion * t * Math.sin(angle)
+    ];
+  });
+  const junction = occludedFront.at(-1);
+  const coldFront = frontPoints(junction, cold, cold - 95, 2 - development);
+  const warmFront = frontPoints(junction, warm, warm + 55 + 87 * development, 2 - development);
+  const depth = interpolate([5, 9, 15, 23, 28, 29, 26, 22, 16, 11], i);
+  return { center, high, depth, cold, warm, occlusion, development, coldFront, warmFront, occludedFront };
+}
+
+function pressureAt(model, x, y) {
+  const distanceToHigh = ((x - model.high[0]) / 195) ** 2 + ((y - model.high[1]) / 139) ** 2;
+  const distanceToLow = ((x - model.center[0]) / 160) ** 2 + ((y - model.center[1]) / 118) ** 2;
+  return 1016 + 17 * Math.exp(-distanceToHigh) - model.depth * Math.exp(-distanceToLow);
+}
+
+function surfaceWind(model, x, y) {
+  const dx = (pressureAt(model, x + 1, y) - pressureAt(model, x - 1, y)) / 2;
+  const dy = (pressureAt(model, x, y + 1) - pressureAt(model, x, y - 1)) / 2;
+  const strength = Math.hypot(dx, dy);
+  const tangent = Math.atan2(-dx, dy);
+  // In the northern hemisphere the lows lie to the left of the geostrophic wind.
+  // Surface friction turns this schematic wind 22° towards lower pressure.
+  const angle = tangent - 22 * Math.PI / 180;
+  const from = (Math.round((angle * 180 / Math.PI + 270) / 5) * 5 + 360) % 360;
+  return { strength, tangent, angle, from };
+}
+
+function context(canvas) {
+  const width = Math.max(1, canvas.clientWidth);
+  const height = Math.max(1, canvas.clientHeight);
+  const ratio = Math.min(devicePixelRatio || 1, 2);
+  const pixelsX = Math.round(width * ratio);
+  const pixelsY = Math.round(height * ratio);
+  if (canvas.width !== pixelsX || canvas.height !== pixelsY) {
+    canvas.width = pixelsX;
+    canvas.height = pixelsY;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(pixelsX / W, 0, 0, pixelsY / H, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  return ctx;
+}
+
+function path(ctx, points) {
+  ctx.beginPath();
+  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+}
+
+function line(ctx, points, stroke, weight = 1) {
+  path(ctx, points);
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = weight;
+  ctx.stroke();
+}
+
+function polygon(ctx, points, fill, stroke) {
+  path(ctx, points);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+}
+
+function label(ctx, content, x, y, { fill = '#e0edfc', size = 12, align = 'left', strong = false, halo = null } = {}) {
+  ctx.font = (strong ? '700 ' : '500 ') + size + 'px system-ui, sans-serif';
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  if (halo) {
+    ctx.strokeStyle = halo;
+    ctx.lineWidth = 3.5;
+    ctx.strokeText(content, x, y);
+  }
+  ctx.fillStyle = fill;
+  ctx.fillText(content, x, y);
+}
+
+function arrow(ctx, x, y, radians, fill, length = 20) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(radians);
+  line(ctx, [[-length / 2, 0], [length / 2, 0], [length / 2 - 5, -4]], fill, 1.6);
+  line(ctx, [[length / 2, 0], [length / 2 - 5, 4]], fill, 1.6);
+  ctx.restore();
+}
+
+function diamond(ctx, x, y) {
+  polygon(ctx, [[x, y - 6], [x + 6, y], [x, y + 6], [x - 6, y]], color.station, '#13283e');
+}
+
+// Natural Earth, terres émergées au 1:50 M, simplifiées pour cette carte.
+const land = [
+  [[22.62,58.62],[23.32,58.45],[22.37,58.22],[22.0,57.93],[22.19,58.15],[21.88,58.26],[21.86,58.5]],
+  [[23.85,35.54],[24.17,35.6],[24.35,35.36],[25.73,35.35],[25.79,35.12],[26.32,35.32],[26.24,35.04],[24.8,34.93],
+    [24.46,35.16],[23.59,35.26],[23.57,35.53],[23.74,35.66]],
+  [[23.42,38.96],[24.13,38.65],[24.54,37.98],[24.04,38.39],[23.65,38.44],[23.25,38.8],[22.87,38.87],[23.26,39.03]],
+  [[34.46,35.59],[33.94,35.29],[34.05,34.99],[33.7,34.97],[33.01,34.57],[32.45,34.73],[32.3,35.08],[32.88,35.18],
+    [32.94,35.39],[33.61,35.35],[34.56,35.66]],
+  [[19.08,57.84],[18.81,57.71],[18.91,57.4],[18.15,56.92],[18.29,57.08],[18.14,57.56],[18.54,57.83]],
+  [[12.57,55.79],[12.22,55.47],[12.41,55.29],[12.09,55.19],[12.05,54.82],[11.86,54.77],[11.65,55.19],[11.29,55.2],
+    [10.98,55.72],[11.63,55.96],[11.82,55.7],[11.87,55.97],[12.22,56.12],[12.58,56.06]],
+  [[10.65,55.61],[10.79,55.13],[10.44,55.05],[9.99,55.16],[9.86,55.52]],
+  [[3.15,39.79],[3.46,39.7],[3.07,39.3],[2.7,39.54],[2.39,39.54],[3.16,39.97]],
+  [[9.63,40.88],[9.81,40.5],[9.56,39.17],[9.06,39.24],[8.97,38.96],[8.65,38.93],[8.42,39.21],[8.55,39.84],
+    [8.22,40.91],[8.57,40.85],[9.23,41.26]],
+  [[9.48,42.81],[9.55,42.13],[9.19,41.38],[8.81,41.59],[8.57,42.36],[8.81,42.61],[9.31,42.71],[9.36,43.02]],
+  [[15.58,38.22],[15.1,37.46],[15.3,37.06],[15.11,36.69],[14.5,36.8],[14.26,37.05],[12.64,37.59],[12.44,37.82],
+    [12.73,38.18],[12.9,38.03],[13.29,38.19],[13.79,37.98]],
+  [[-3.11,58.52],[-3.21,58.32],[-3.99,57.96],[-3.86,57.82],[-4.13,57.58],[-3.4,57.71],[-2.07,57.7],[-1.78,57.47],
+    [-2.59,56.56],[-3.31,56.36],[-2.89,56.4],[-2.67,56.25],[-3.36,56.03],[-3.79,56.1],[-3.05,55.95],[-2.6,56.03],
+    [-1.66,55.57],[-1.23,54.7],[-0.08,54.12],[-0.21,54.02],[0.12,53.61],[-0.66,53.72],[-0.29,53.69],[0.27,53.34],
+    [0.36,53.16],[0.05,52.91],[0.28,52.81],[0.56,52.97],[1.06,52.96],[1.66,52.75],[1.59,52.12],[1.19,51.8],
+    [0.75,51.73],[0.89,51.57],[0.42,51.47],[1.41,51.36],[1.4,51.18],[0.96,50.93],[0.21,50.76],[-1.42,50.9],
+    [-1.52,50.75],[-2.03,50.73],[-2.04,50.6],[-3.0,50.72],[-3.4,50.63],[-3.68,50.24],[-4.19,50.39],[-4.73,50.29],
+    [-5.12,50.04],[-5.62,50.05],[-4.19,51.19],[-3.14,51.21],[-2.43,51.74],[-3.29,51.39],[-4.23,51.57],[-4.09,51.66],
+    [-4.39,51.74],[-4.9,51.63],[-5.17,51.74],[-5.18,51.95],[-4.22,52.28],[-3.98,52.54],[-4.1,52.92],[-4.68,52.81],
+    [-4.27,53.14],[-3.76,53.31],[-3.1,53.26],[-3.06,53.43],[-2.75,53.31],[-3.06,53.51],[-2.85,54.14],[-3.17,54.13],
+    [-3.59,54.56],[-3.04,54.95],[-5.03,54.76],[-5.17,54.99],[-4.68,55.5],[-4.87,55.87],[-4.58,55.94],[-4.8,56.16],
+    [-5.23,55.89],[-5.08,56.2],[-5.41,56.0],[-5.56,55.39],[-5.73,55.33],[-5.5,55.8],[-5.61,56.06],[-5.19,56.76],
+    [-5.65,56.53],[-6.13,56.71],[-5.73,56.85],[-5.86,56.9],[-5.56,57.23],[-5.79,57.38],[-5.58,57.55],[-5.74,57.67],
+    [-5.61,57.88],[-5.16,57.88],[-5.41,58.07],[-5.34,58.24],[-5.01,58.26],[-5.02,58.57],[-3.26,58.65],[-3.05,58.63]],
+  [[-7.18,55.06],[-6.95,55.18],[-6.13,55.22],[-5.72,54.82],[-5.88,54.64],[-5.58,54.66],[-5.47,54.5],[-5.67,54.55],
+    [-5.61,54.27],[-6.35,53.99],[-6.03,52.93],[-6.46,52.35],[-6.33,52.25],[-6.89,52.16],[-6.97,52.25],[-8.06,51.83],
+    [-8.41,51.89],[-8.35,51.74],[-8.81,51.58],[-9.84,51.48],[-9.52,51.68],[-10.12,51.6],[-9.6,51.87],[-10.34,51.8],
+    [-9.91,52.12],[-10.36,52.21],[-9.77,52.25],[-9.91,52.4],[-9.63,52.55],[-8.78,52.68],[-8.99,52.76],[-9.92,52.57],
+    [-9.3,53.1],[-8.93,53.21],[-10.09,53.41],[-10.12,53.55],[-9.72,53.6],[-9.9,53.73],[-9.58,53.81],[-9.91,53.86],
+    [-9.86,54.1],[-10.09,54.22],[-8.55,54.24],[-8.62,54.35],[-8.13,54.64],[-8.76,54.68],[-8.38,54.89],[-8.27,55.15],
+    [-7.67,55.26],[-7.66,54.97],[-7.31,55.37],[-6.96,55.24]],
+  [[-15.54,66.23],[-14.6,66.38],[-15.12,66.1],[-14.7,66.02],[-14.83,65.76],[-14.39,65.79],[-14.47,65.58],[-14.17,65.64],
+    [-13.62,65.52],[-13.8,65.35],[-13.6,65.04],[-13.85,64.99],[-14.04,64.74],[-14.39,64.75],[-14.63,64.42],[-16.64,63.87],
+    [-17.82,63.71],[-17.95,63.54],[-18.65,63.41],[-20.2,63.56],[-20.49,63.69],[-20.41,63.81],[-20.65,63.74],[-21.11,63.94],
+    [-22.65,63.83],[-22.7,64.08],[-22.19,64.04],[-21.46,64.38],[-22.05,64.31],[-21.95,64.51],[-21.59,64.63],[-22.11,64.53],
+    [-22.47,64.79],[-23.82,64.74],[-24.03,64.86],[-21.89,65.05],[-21.78,65.19],[-22.51,65.2],[-21.84,65.45],[-22.9,65.58],
+    [-23.9,65.41],[-24.48,65.53],[-24.25,65.61],[-23.86,65.54],[-24.09,65.78],[-23.29,65.75],[-23.83,65.85],[-23.52,65.88],
+    [-23.78,66.02],[-23.43,66.02],[-23.6,66.11],[-23.45,66.18],[-22.44,65.91],[-22.45,66.07],[-22.95,66.21],[-22.48,66.27],
+    [-23.12,66.34],[-22.89,66.44],[-22.43,66.43],[-21.41,66.03],[-21.37,65.74],[-21.66,65.72],[-21.13,65.27],[-20.8,65.64],
+    [-20.45,65.57],[-20.21,66.1],[-19.49,65.77],[-19.38,66.08],[-18.85,66.18],[-18.14,65.73],[-18.3,66.16],[-17.55,65.96],
+    [-17.15,66.2],[-16.49,66.2],[-16.54,66.45],[-16.25,66.52],[-15.99,66.51]],
+  [[16.79,43.27],[16.45,43.39],[16.83,43.35]],
+  [[32.01,46.2],[32.15,46.15],[31.56,46.26],[31.51,46.37]],
+  [[22.92,58.83],[22.54,58.69],[22.06,58.94],[22.65,59.09]],
+  [[23.34,58.55],[23.06,58.61],[23.33,58.65]],
+  [[35.82,65.18],[35.78,64.98],[35.53,65.15]],
+  [[27.84,35.93],[27.72,36.17],[28.23,36.43]],
+  [[25.55,36.97],[25.36,37.07],[25.53,37.2]],
+  [[26.82,37.81],[27.06,37.71],[26.58,37.72]],
+  [[26.09,38.22],[25.89,38.24],[25.85,38.57],[26.16,38.54]],
+  [[26.41,39.33],[26.6,39.05],[26.47,38.97],[26.11,39.08],[26.27,39.2],[26.07,39.1],[25.86,39.18],[26.17,39.37]],
+  [[25.44,39.98],[25.36,39.81],[25.06,39.85],[25.06,40.0]],
+  [[24.77,40.62],[24.52,40.65],[24.62,40.79]],
+  [[25.97,40.14],[25.67,40.14],[25.92,40.24]],
+  [[10.96,33.72],[10.72,33.74],[10.75,33.89],[11.02,33.82]],
+  [[-4.41,54.19],[-4.79,54.07],[-4.42,54.41]],
+  [[-5.11,55.45],[-5.33,55.48],[-5.32,55.71]],
+  [[-5.78,56.34],[-6.31,56.29],[-6.14,56.49],[-6.31,56.6],[-5.76,56.49]],
+  [[-6.13,55.93],[-6.06,55.7],[-6.31,55.61],[-6.46,55.81]],
+  [[-5.97,55.81],[-6.07,55.89],[-5.73,56.12]],
+  [[-1.31,60.54],[-1.05,60.44],[-1.3,59.88],[-1.29,60.15],[-1.66,60.28],[-1.37,60.33],[-1.57,60.49]],
+  [[-4.2,53.32],[-4.05,53.31],[-4.37,53.13],[-4.57,53.39]],
+  [[-3.06,59.03],[-2.79,58.91],[-3.33,58.97],[-3.31,59.13]],
+  [[-7.19,62.14],[-7.12,62.05],[-7.42,62.14]],
+  [[-6.63,62.23],[-6.66,62.09],[-6.84,62.12],[-6.73,61.95],[-7.17,62.29]],
+  [[-6.2,58.36],[-6.55,58.09],[-6.43,58.02],[-7.01,57.76],[-6.86,57.92],[-7.09,58.18],[-6.73,58.19],[-6.78,58.3],[-6.24,58.5]],
+  [[-6.14,57.5],[-6.14,57.31],[-5.67,57.25],[-5.95,57.05],[-6.03,57.2],[-6.76,57.44],[-6.36,57.67]],
+  [[-7.21,57.68],[-7.18,57.53],[-7.51,57.6]],
+  [[19.99,60.35],[20.19,60.19],[19.75,60.1],[19.69,60.27]],
+  [[16.53,56.29],[16.41,56.57],[17.09,57.33]],
+  [[15.09,55.02],[14.68,55.1],[14.77,55.3],[15.13,55.14]],
+  [[13.71,54.38],[13.71,54.28],[13.19,54.33],[13.34,54.7]],
+  [[12.55,54.97],[12.12,54.91],[12.27,55.06]],
+  [[11.36,54.89],[11.74,54.81],[11.77,54.68],[11.46,54.63],[11.04,54.77],[11.06,54.94]],
+  [[10.06,54.89],[9.81,54.91],[9.78,55.07]],
+  [[10.73,54.75],[10.62,54.85],[10.95,55.16]],
+  [[8.31,54.79],[8.45,55.06],[8.38,54.9],[8.63,54.89]],
+  [[-1.07,50.69],[-1.25,50.59],[-1.56,50.67],[-1.31,50.77]],
+  [[10.4,42.86],[10.42,42.71],[10.13,42.74]],
+  [[4.29,39.84],[3.85,40.06],[4.23,40.03]],
+  [[1.45,38.92],[1.22,38.9],[1.56,39.12]],
+  [[-27.08,38.64],[-27.39,38.77],[-27.13,38.79]],
+  [[-28.15,38.45],[-28.45,38.41],[-28.55,38.52]],
+  [[-25.65,37.84],[-25.19,37.76],[-25.73,37.76],[-25.85,37.89]],
+  [[14.81,44.98],[14.45,45.08],[14.57,45.22]],
+  [[20.61,38.38],[20.76,38.07],[20.35,38.18],[20.56,38.47]],
+  [[20.89,37.81],[20.99,37.71],[20.82,37.66],[20.62,37.86],[20.69,37.93]],
+  [[20.69,38.61],[20.55,38.58],[20.69,38.84]],
+  [[20.08,39.43],[19.88,39.46],[19.71,39.8],[19.93,39.77]],
+  [[3.95,51.74],[4.08,51.65],[3.7,51.71]],
+  [[-37.03,65.53],[-37.22,65.7],[-36.95,65.66]],
+  [[22.18,60.37],[22.42,60.3],[22.36,60.17],[22.08,60.29]],
+  [[24.85,64.99],[24.58,65.04],[25.0,65.04]],
+  [[8.1,63.34],[7.8,63.41],[8.07,63.47]],
+  [[8.47,63.67],[8.29,63.69],[8.81,63.77]],
+  [[12.97,67.87],[12.82,67.82],[13.1,68.0]],
+  [[11.23,64.87],[10.74,64.87],[11.02,64.98]],
+  [[5.09,60.31],[5.0,60.2],[4.96,60.45]],
+  [[-32.16,68.0],[-33.11,67.66],[-34.63,66.43],[-35.19,66.25],[-35.87,66.44],[-35.63,66.14],[-36.38,65.83],[-36.53,66.01],
+    [-36.67,65.79],[-37.06,65.87],[-37.41,65.66],[-37.95,65.63],[-37.79,65.98],[-37.28,66.3],[-38.16,66.39],[-37.75,66.26],
+    [-38.14,65.9],[-38.52,66.01],[-38.2,65.71],[-40.17,65.56],[-39.58,65.34],[-40.25,65.05],[-41.08,65.1],[-40.97,64.87],
+    [-40.66,64.92],[-40.18,64.48],[-40.78,64.22],[-41.58,64.3],[-40.62,64.13],[-40.55,63.73],[-41.05,63.51],[-41.39,63.06],
+    [-42.0,63.15],[-41.63,62.97],[-42.0,62.72],[-42.0,68.0]],
+  [[17.98,59.33],[18.62,59.33],[16.98,58.65],[16.21,58.64],[16.92,58.49],[16.65,58.43],[16.77,58.21],[16.53,57.07],
+    [16.0,56.22],[15.83,56.12],[14.71,56.13],[14.75,56.03],[14.22,55.83],[14.34,55.53],[14.17,55.4],[12.89,55.41],
+    [12.97,55.75],[12.47,56.29],[12.8,56.26],[12.66,56.44],[12.86,56.45],[12.88,56.62],[12.42,56.91],[11.43,58.34],
+    [11.25,58.37],[11.15,58.99],[11.39,59.07],[10.83,59.18],[10.6,59.76],[10.18,59.01],[9.84,58.96],[9.56,59.11],
+    [9.66,58.97],[8.17,58.15],[7.47,58.02],[7.0,58.02],[6.88,58.15],[6.73,58.07],[6.56,58.12],[6.66,58.26],
+    [5.59,58.62],[5.61,59.01],[6.1,58.87],[6.36,59.0],[6.1,58.95],[5.89,59.1],[5.95,59.3],[6.42,59.55],
+    [5.17,59.16],[5.24,59.56],[6.22,59.82],[5.73,59.86],[6.35,60.35],[6.57,60.36],[6.53,60.15],[7.0,60.51],
+    [6.15,60.35],[5.15,59.64],[5.21,60.09],[5.69,60.12],[5.29,60.21],[5.14,60.45],[5.65,60.69],[5.12,60.64],
+    [5.01,61.04],[6.78,61.14],[7.04,60.95],[7.04,61.09],[7.6,61.21],[7.35,61.3],[7.44,61.43],[7.28,61.18],
+    [6.6,61.29],[6.38,61.13],[5.32,61.11],[5.02,61.25],[5.0,61.43],[5.34,61.49],[4.93,61.71],[4.93,61.88],
+    [6.02,61.79],[6.73,61.87],[5.1,62.03],[5.72,62.38],[6.69,62.47],[6.14,62.41],[6.35,62.61],[7.57,62.55],
+    [7.54,62.67],[8.1,62.73],[6.73,62.72],[6.94,62.93],[7.57,63.1],[8.1,63.09],[8.62,62.85],[8.16,63.16],
+    [8.64,63.34],[8.36,63.5],[8.58,63.6],[9.14,63.59],[9.16,63.46],[9.7,63.62],[10.02,63.39],[10.76,63.46],
+    [10.73,63.62],[11.37,63.8],[11.18,63.9],[11.46,64.0],[11.31,64.05],[10.91,63.92],[10.93,63.77],[10.06,63.51],
+    [9.57,63.71],[10.57,64.42],[11.63,64.81],[11.3,64.75],[11.49,64.98],[12.16,65.18],[12.51,65.1],[12.92,65.34],
+    [12.42,65.18],[12.12,65.36],[12.69,65.9],[13.03,65.96],[12.78,66.1],[14.03,66.3],[13.12,66.23],[13.21,66.64],
+    [13.96,66.79],[13.65,66.91],[14.34,67.16],[15.42,67.2],[14.44,67.27],[14.96,67.57],[15.59,67.35],[15.69,67.52],
+    [15.25,67.6],[15.3,67.77],[14.78,67.67],[15.13,67.97],[16.15,68.0],[16.31,67.88],[16.26,68.0],[36.0,68.0],
+    [36.0,66.34],[33.15,66.84],[32.93,67.09],[31.9,67.16],[33.66,66.44],[33.36,66.33],[34.11,66.23],[34.69,65.95],
+    [34.78,65.77],[34.41,65.4],[34.95,64.76],[34.87,64.56],[36.0,64.25],[36.0,33.0],[-8.76,33.0],[-8.3,33.37],
+    [-6.9,33.97],[-5.92,35.79],[-5.4,35.93],[-5.11,35.47],[-4.63,35.21],[-3.39,35.21],[-2.97,35.41],[-2.84,35.13],
+    [-1.91,35.09],[-0.92,35.67],[-0.43,35.86],[-0.05,35.83],[0.31,36.16],[1.26,36.52],[2.59,36.6],[3.78,36.9],
+    [4.76,36.9],[5.3,36.65],[6.49,37.09],[6.93,36.92],[7.24,36.97],[7.2,37.09],[7.43,37.06],[7.91,36.86],
+    [8.82,37.0],[9.69,37.34],[9.83,37.14],[9.88,37.25],[10.2,37.21],[10.41,36.73],[10.95,37.06],[11.13,36.87],
+    [10.48,36.18],[10.59,35.89],[11.0,35.63],[11.12,35.24],[10.05,34.06],[10.31,33.73],[10.71,33.69],[10.72,33.51],
+    [10.96,33.63],[11.2,33.25],[12.0,33.0],[35.09,33.0],[35.65,34.25],[35.98,34.55],[35.76,35.57],[36.0,36.89],
+    [35.39,36.58],[34.7,36.82],[33.69,36.18],[32.79,36.04],[31.35,36.8],[30.64,36.87],[30.45,36.27],[29.69,36.16],
+    [29.22,36.32],[28.97,36.72],[28.3,36.81],[28.02,36.63],[28.08,36.75],[27.45,36.71],[28.01,36.83],[28.24,37.03],
+    [27.26,36.98],[27.3,37.13],[27.54,37.16],[27.07,37.66],[27.23,37.98],[26.29,38.28],[26.44,38.64],[26.67,38.34],
+    [27.14,38.45],[26.91,38.48],[26.76,38.71],[27.01,38.89],[26.68,39.29],[26.9,39.55],[26.1,39.52],[26.18,39.99],
+    [26.74,40.4],[27.28,40.46],[27.73,40.33],[27.87,40.51],[27.96,40.37],[29.01,40.39],[28.79,40.53],[28.96,40.63],
+    [29.85,40.76],[29.11,40.94],[29.15,41.22],[31.25,41.11],[32.31,41.73],[33.28,42.0],[34.75,41.96],[35.01,42.06],
+    [35.3,41.73],[36.0,41.7],[36.0,46.66],[35.01,46.11],[35.28,46.28],[35.23,46.44],[34.84,46.07],[35.37,45.35],
+    [36.0,45.37],[36.0,45.02],[35.47,45.1],[35.09,44.8],[34.72,44.81],[34.07,44.42],[33.76,44.4],[33.45,44.55],
+    [33.56,45.1],[32.51,45.4],[33.66,45.95],[33.59,46.1],[32.48,46.08],[31.83,46.28],[32.01,46.43],[31.55,46.55],
+    [32.36,46.47],[32.58,46.62],[32.04,46.64],[31.76,47.21],[31.87,46.65],[31.53,46.66],[31.56,46.78],[31.4,46.63],
+    [30.8,46.55],[30.22,45.87],[29.63,45.72],[29.56,44.84],[29.05,44.76],[29.1,44.98],[28.93,44.97],[28.56,43.5],
+    [28.13,43.4],[27.89,42.75],[27.48,42.47],[27.98,42.05],[28.2,41.55],[29.06,41.23],[28.96,41.01],[28.17,41.08],
+    [27.5,40.97],[26.2,40.08],[26.25,40.31],[26.79,40.63],[26.11,40.61],[25.86,40.84],[25.1,40.99],[23.76,40.75],
+    [23.87,40.42],[24.34,40.15],[23.73,40.33],[23.95,39.97],[23.43,40.26],[23.67,39.96],[23.4,39.99],[23.31,40.22],
+    [22.9,40.4],[22.92,40.59],[22.63,40.5],[22.59,40.04],[23.33,39.17],[23.15,39.1],[23.16,39.26],[22.92,39.31],
+    [23.07,39.04],[22.57,38.87],[23.25,38.66],[24.02,38.14],[24.02,37.68],[23.5,38.03],[23.04,37.88],[23.49,37.44],
+    [23.16,37.33],[22.73,37.54],[23.16,36.45],[22.72,36.79],[22.43,36.48],[22.08,37.03],[21.89,36.74],[21.58,37.08],
+    [21.68,37.39],[21.12,37.89],[21.4,38.2],[21.66,38.18],[21.82,38.33],[22.92,37.96],[23.15,38.18],[22.42,38.44],
+    [21.47,38.32],[21.33,38.49],[21.18,38.35],[20.77,38.87],[21.11,38.9],[21.12,39.03],[20.78,39.01],[20.3,39.33],
+    [19.85,40.04],[19.4,40.28],[19.58,41.79],[18.65,42.44],[17.05,43.01],[17.72,42.85],[16.9,43.39],[15.99,43.52],
+    [15.19,44.17],[15.12,44.26],[15.47,44.27],[14.98,44.6],[14.85,45.08],[14.55,45.3],[14.31,45.34],[13.86,44.84],
+    [13.52,45.48],[13.78,45.63],[13.63,45.77],[13.21,45.77],[12.27,45.45],[12.23,45.24],[12.52,44.97],[12.25,44.72],
+    [12.4,44.22],[13.56,43.57],[14.01,42.69],[14.54,42.24],[15.17,41.93],[16.16,41.9],[15.9,41.51],[17.95,40.66],
+    [18.46,40.22],[18.34,39.82],[17.87,40.28],[17.18,40.5],[16.93,40.46],[16.52,39.75],[17.11,39.38],[17.17,39.0],
+    [16.62,38.8],[16.55,38.41],[16.06,37.94],[15.65,38.03],[16.21,38.94],[15.69,39.99],[14.95,40.24],[14.77,40.67],
+    [14.34,40.6],[14.46,40.73],[14.04,40.81],[13.73,41.24],[13.09,41.24],[11.64,42.29],[11.14,42.39],[11.17,42.54],
+    [10.51,42.97],[10.19,43.95],[8.77,44.42],[8.0,43.88],[7.26,43.7],[6.57,43.2],[6.12,43.07],[5.06,43.44],
+    [4.71,43.37],[4.05,43.59],[3.26,43.19],[3.04,42.84],[3.31,42.29],[3.15,42.16],[3.25,41.94],[2.08,41.29],
+    [1.03,41.06],[0.71,40.82],[0.89,40.72],[0.6,40.61],[-0.33,39.52],[-0.2,39.06],[0.2,38.76],[-0.52,38.32],
+    [-0.72,37.63],[-1.64,37.39],[-2.11,36.78],[-4.37,36.72],[-4.67,36.51],[-5.17,36.42],[-5.63,36.03],[-6.04,36.19],
+    [-6.38,36.64],[-6.22,36.91],[-6.4,36.83],[-6.86,37.28],[-7.83,37.01],[-8.6,37.12],[-9.0,37.03],[-8.81,37.43],
+    [-8.88,38.45],[-8.67,38.42],[-8.8,38.52],[-9.21,38.45],[-9.25,38.66],[-8.79,39.08],[-9.14,38.74],[-9.48,38.8],
+    [-8.68,40.75],[-8.89,41.76],[-8.69,42.27],[-8.81,42.64],[-9.03,42.59],[-8.93,42.8],[-9.24,42.98],[-9.18,43.17],
+    [-8.36,43.4],[-8.26,43.58],[-7.7,43.76],[-7.06,43.55],[-5.85,43.65],[-4.52,43.42],[-3.6,43.52],[-3.05,43.37],
+    [-2.88,43.45],[-1.99,43.35],[-1.48,43.56],[-1.08,44.69],[-1.25,44.67],[-1.08,45.53],[-0.55,45.0],[-0.79,45.47],
+    [-1.2,45.71],[-1.03,45.74],[-1.15,46.31],[-1.79,46.51],[-2.09,46.87],[-2.15,47.22],[-1.74,47.22],[-2.5,47.31],
+    [-2.43,47.47],[-2.77,47.51],[-2.79,47.63],[-4.31,47.82],[-4.68,48.04],[-4.33,48.17],[-4.58,48.29],[-4.24,48.3],
+    [-4.72,48.36],[-4.72,48.54],[-3.23,48.84],[-2.69,48.54],[-2.45,48.65],[-2.0,48.58],[-1.91,48.7],[-1.38,48.65],
+    [-1.86,49.68],[-1.26,49.68],[-1.14,49.39],[-0.16,49.3],[0.42,49.45],[0.13,49.51],[0.19,49.7],[1.41,50.09],
+    [1.77,50.94],[3.43,51.39],[4.23,51.39],[3.45,51.54],[4.27,51.47],[4.0,51.6],[4.18,51.61],[4.03,51.93],
+    [4.48,52.31],[4.77,52.94],[5.06,52.96],[5.53,53.27],[6.82,53.44],[7.2,53.28],[7.05,53.38],[7.21,53.65],
+    [7.63,53.7],[8.01,53.69],[8.2,53.43],[8.33,53.61],[8.5,53.39],[8.62,53.88],[9.21,53.86],[9.78,53.55],
+    [8.98,53.93],[8.91,54.26],[8.64,54.29],[8.96,54.54],[8.68,54.79],[8.62,55.42],[8.13,55.6],[8.16,56.61],
+    [8.67,56.5],[8.89,56.74],[9.2,56.7],[9.25,57.01],[9.11,57.04],[8.77,56.73],[8.27,56.75],[8.62,57.11],
+    [9.43,57.17],[9.96,57.58],[10.61,57.74],[10.28,56.62],[10.93,56.44],[10.75,56.24],[10.32,56.21],[10.18,55.87],
+    [9.9,55.84],[10.02,55.76],[9.59,55.49],[9.67,55.27],[9.45,55.04],[10.02,54.67],[9.87,54.47],[10.73,54.32],
+    [11.01,54.38],[10.85,54.01],[11.4,53.94],[12.58,54.47],[13.03,54.41],[13.45,54.14],[13.72,54.15],[13.95,53.8],
+    [14.58,53.64],[14.56,53.82],[13.93,53.88],[13.83,54.13],[14.38,53.92],[16.19,54.29],[16.56,54.55],[17.26,54.73],
+    [18.09,54.84],[18.76,54.68],[18.44,54.74],[18.84,54.37],[19.41,54.39],[19.86,54.63],[19.97,54.92],[20.68,55.1],
+    [21.11,55.62],[20.59,54.98],[21.19,54.94],[21.03,56.64],[21.73,57.57],[22.55,57.72],[23.29,57.09],[23.65,56.97],
+    [24.38,57.25],[24.3,57.78],[24.53,58.35],[24.11,58.27],[23.77,58.36],[23.51,58.66],[23.68,58.79],[23.43,58.92],
+    [23.49,59.2],[24.38,59.47],[25.44,59.52],[25.51,59.64],[27.89,59.41],[28.06,59.78],[28.33,59.69],[29.15,60.0],
+    [30.12,59.87],[29.72,60.2],[29.07,60.19],[28.64,60.38],[28.51,60.68],[26.53,60.41],[26.57,60.62],[26.38,60.42],
+    [25.96,60.47],[26.04,60.34],[25.76,60.27],[23.46,59.99],[23.02,59.82],[23.2,60.02],[22.91,60.21],[22.46,60.03],
+    [22.58,60.38],[21.44,60.6],[21.36,60.97],[21.61,61.59],[21.26,61.99],[21.14,62.74],[21.65,63.04],[21.55,63.2],
+    [22.32,63.31],[22.24,63.44],[22.53,63.65],[23.6,64.04],[24.56,64.8],[25.29,64.86],[25.35,65.48],[24.67,65.67],
+    [24.63,65.86],[23.1,65.74],[22.4,65.86],[22.25,65.6],[21.57,65.41],[21.61,65.26],[21.41,65.32],[21.57,65.13],
+    [21.14,64.81],[21.52,64.46],[20.76,63.87],[18.61,63.18],[18.31,63.0],[18.46,62.9],[18.17,62.79],[17.88,62.87],
+    [18.04,62.6],[17.65,62.45],[17.41,62.51],[17.63,62.23],[17.37,61.87],[17.47,61.68],[17.2,61.72],[17.13,61.58],
+    [17.25,60.7],[17.66,60.54],[17.96,60.59],[18.99,59.83]]
+];
+const borders = [
+  [[-1.83,43.38],[-.7,42.91],[.69,42.82],[1.46,42.58],[2.09,42.38],[3.16,42.43]],
+  [[2.55,51.1],[3.1,50.8],[3.7,50.31],[4.7,50.06],[4.82,49.78],[5.52,49.52],[6.34,49.5],[7.44,49.03],[8.21,48.96],[7.57,47.59],[7.48,47.45],[6.92,47.55],[6.47,46.93],[5.97,46.22],[6.76,46.41],[7.03,45.93],[6.78,45.4],[7,44.91],[6.9,44.44],[7.68,44.15],[7.55,43.83]]
+];
+
+function project([lon, lat]) {
+  return [station[0] + (lon + 1.68) * 12, station[1] - (lat - 48.11) * 19];
+}
+
+function frontPoints(junction, intersection, end, exponent) {
+  // The initial branches share a tangent and steepen as the wave develops.
+  const span = 402 - junction[1];
+  const u = ((station[1] - junction[1]) / span) ** (1 / exponent);
+  const bend = (intersection - junction[0] - (end - junction[0]) * u) / (u * (1 - u));
+  return Array.from({ length: 60 }, (_, i) => {
+    const t = i / 59;
+    return [junction[0] + (end - junction[0]) * t + bend * t * (1 - t), junction[1] + span * t ** exponent];
+  });
+}
+
+function front(ctx, points, kind) {
+  const stationary = kind === 'stationary';
+  line(ctx, points, stationary ? '#bcbbe3' : color[kind], 2.4);
+  let target = 12;
+  let length = 0;
+  let symbol = 0;
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1];
+    const [x, y] = points[i];
+    const distance = Math.hypot(x - x0, y - y0);
+    while (length + distance >= target) {
+      const t = (target - length) / distance;
+      const isRound = kind === 'warm' || ((stationary || kind === 'occluded') && symbol % 2 !== 0);
+      const side = stationary && isRound ? -1 : 1;
+      ctx.save();
+      ctx.translate(x0 + t * (x - x0), y0 + t * (y - y0));
+      ctx.rotate(Math.atan2(y - y0, x - x0));
+      ctx.scale(1, side);
+      ctx.fillStyle = stationary ? color[isRound ? 'warm' : 'cold'] : color[kind];
+      if (isRound) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, Math.PI, 0);
+        ctx.fill();
+      } else {
+        polygon(ctx, [[-5, 0], [0, -8], [5, 0]], ctx.fillStyle);
+      }
+      ctx.restore();
+      target += 18;
+      symbol += 1;
+    }
+    length += distance;
+  }
+}
+
+function mapPoint([x, y]) {
+  return [x * mapScale + mapOffset[0], y * mapScale + mapOffset[1]];
+}
+
+function worldPoint(x, y) {
+  return [(x - mapOffset[0]) / mapScale, (y - mapOffset[1]) / mapScale];
+}
+
+const landOnMap = land.map(ring => ring.map(point => mapPoint(project(point))));
+const bordersOnMap = borders.map(ring => ring.map(point => mapPoint(project(point))));
+
+function isobarSegments(grid, level, step) {
+  const segments = [];
+  for (let row = 0; row < grid.length - 1; row++) {
+    for (let column = 0; column < grid[row].length - 1; column++) {
+      const topLeft = grid[row][column];
+      const topRight = grid[row][column + 1];
+      const bottomRight = grid[row + 1][column + 1];
+      const bottomLeft = grid[row + 1][column];
+      if (level <= Math.min(topLeft, topRight, bottomRight, bottomLeft) ||
+          level > Math.max(topLeft, topRight, bottomRight, bottomLeft)) continue;
+      const corners = [
+        [column * step, row * step, topLeft],
+        [(column + 1) * step, row * step, topRight],
+        [(column + 1) * step, (row + 1) * step, bottomRight],
+        [column * step, (row + 1) * step, bottomLeft]
+      ];
+      const crossings = [];
+      for (let edge = 0; edge < 4; edge++) {
+        const [x0, y0, p0] = corners[edge];
+        const [x1, y1, p1] = corners[(edge + 1) % 4];
+        if ((p0 < level) === (p1 < level)) continue;
+        const t = (level - p0) / (p1 - p0);
+        crossings.push([x0 + t * (x1 - x0), y0 + t * (y1 - y0)]);
+      }
+      if (crossings.length === 2) segments.push(crossings);
+      if (crossings.length === 4) {
+        const [a, b, c, d] = crossings;
+        const mean = corners.reduce((sum, corner) => sum + corner[2], 0) / 4;
+        if ((corners[0][2] < level) === (mean < level)) segments.push([a, b], [c, d]);
+        else segments.push([a, d], [b, c]);
+      }
+    }
+  }
+  return segments;
+}
+
+function drawIsobars(ctx, model) {
+  const step = 8;
+  const grid = Array.from({ length: Math.ceil(H / step) + 1 }, (_, row) =>
+    Array.from({ length: Math.ceil(W / step) + 1 }, (_, column) =>
+      pressureAt(model, ...worldPoint(column * step, row * step))
+    )
+  );
+  const occupied = [mapPoint(model.center), mapPoint(model.high), mapPoint(station), [416, 40], [58, 173], [88, 173]];
+  for (let level = 988; level <= 1032; level += 4) {
+    const segments = isobarSegments(grid, level, step);
+    if (!segments.length) continue;
+    ctx.beginPath();
+    for (const [[x0, y0], [x1, y1]] of segments) {
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+    }
+    ctx.lineWidth = 1.05;
+    ctx.strokeStyle = level === 1016 ? '#b9cdddba' : '#a4bfd487';
+    ctx.stroke();
+    if (segments.length < 6) continue;
+    let mark;
+    let score = Infinity;
+    for (const [[x, y]] of segments) {
+      if (x < 27 || x > 408 || y < 15 || y > 261) continue;
+      if (occupied.some(([a, b]) => Math.abs(x - a) < 31 && Math.abs(y - b) < 15)) continue;
+      const distance = Math.min(Math.hypot(x - 100, y - 120), Math.hypot(x - 355, y - 106));
+      if (distance < score) {
+        mark = [x, y];
+        score = distance;
+      }
+    }
+    if (!mark) continue;
+    label(ctx, level, ...mark, { align: 'center', fill: '#d3e2ef', size: 10, halo: '#1e354e' });
+    occupied.push(mark);
+  }
+}
+
+function drawCentres(ctx, model) {
+  const [hx, hy] = mapPoint(model.high);
+  label(ctx, 'A', hx, hy - 6, { align: 'center', fill: '#ffe1a0', size: 22, strong: true, halo: '#1c354c' });
+  label(ctx, Math.round(pressureAt(model, ...model.high)), hx, hy + 10, { align: 'center', fill: '#ffe1a0', size: 10, halo: '#1c354c' });
+
+  const [cx, cy] = mapPoint(model.center);
+  ctx.globalAlpha = model.development;
+  label(ctx, 'D', cx, cy - 6, { align: 'center', fill: '#eaf2fe', size: 22, strong: true, halo: '#192f46' });
+  label(ctx, Math.round(pressureAt(model, ...model.center)), cx, cy + 10, { align: 'center', size: 10, halo: '#192f46' });
+  ctx.globalAlpha = 1;
+}
+
+function drawMapWind(ctx, model) {
+  const [cx, cy] = mapPoint(model.center);
+  const nearLow = [[0, -43], [46, 0], [0, 47], [-48, 0]]
+    .map(([dx, dy]) => [cx + dx, cy + dy])
+    .filter(([x, y]) => x >= 18 && x <= W - 18 && y >= 17 && y <= H - 17);
+  const showCirculation = smooth(model.occlusion * 3);
+  for (const [px, py] of [[48, 48], [130, 54], [220, 55], [306, 60], [48, 136], [116, 144], [285, 139], [392, 110], [92, 207], [161, 244], [267, 231], [374, 215]]) {
+    const wind = surfaceWind(model, ...worldPoint(px, py));
+    if (wind.strength < .024) continue;
+    if (nearLow.some(([x, y]) => Math.hypot(x - px, y - py) < 28)) ctx.globalAlpha = 1 - showCirculation;
+    arrow(ctx, px, py, wind.angle, '#9edbcdb4', clamp(wind.strength * 120, 11, 23));
+    ctx.globalAlpha = 1;
+  }
+  ctx.globalAlpha = showCirculation;
+  for (const [px, py] of nearLow) {
+    const wind = surfaceWind(model, ...worldPoint(px, py));
+    arrow(ctx, px, py, wind.angle, color.wind, 20);
+  }
+  ctx.globalAlpha = 1;
+
+  const [px, py] = mapPoint(station);
+  const local = surfaceWind(model, ...station);
+  if (local.strength < .012) return;
+  if ($('windReference').checked) {
+    ctx.save();
+    ctx.setLineDash([2, 2]);
+    arrow(ctx, px + 15 * Math.cos(local.tangent), py + 15 * Math.sin(local.tangent), local.tangent, '#f2f6ff', 30);
+    ctx.restore();
+  }
+  arrow(ctx, px + 14 * Math.cos(local.angle), py + 14 * Math.sin(local.angle), local.angle, color.wind, 28);
+}
+
+function drawMap(model) {
+  if (!$('map').clientWidth) return;
+  const ctx = context($('map'));
+  ctx.fillStyle = '#142c45';
+  ctx.fillRect(0, 0, W, H);
+  for (let lon = -28; lon <= 32; lon += 4) {
+    const [x] = mapPoint(project([lon, 0]));
+    line(ctx, [[x, 0], [x, H]], '#203c55');
+  }
+  for (let lat = 38; lat <= 62; lat += 2) {
+    const [, y] = mapPoint(project([0, lat]));
+    line(ctx, [[0, y], [W, y]], '#203c55');
+  }
+  for (const shape of landOnMap) polygon(ctx, shape, '#243f58', '#618098');
+  for (const border of bordersOnMap) line(ctx, border, '#57758d', .8);
+  label(ctx, 'ATLANTIQUE', 24, 173, { fill: '#9ab4cb', size: 10 });
+  label(ctx, 'FRANCE', ...mapPoint(project([3.2, 46])), { fill: '#a3b8c9', size: 10, strong: true });
+  label(ctx, 'N', 415, 22, { align: 'center', strong: true });
+  arrow(ctx, 415, 42, -Math.PI / 2, '#c6d9ed', 17);
+
+  if ($('isobars').checked) drawIsobars(ctx, model);
+  if ($('fronts').checked) {
+    const cold = model.coldFront.map(mapPoint);
+    const warm = model.warmFront.map(mapPoint);
+    if (model.development < 1) {
+      ctx.globalAlpha = 1 - model.development;
+      front(ctx, [...cold].reverse().concat(warm.slice(1)), 'stationary');
+    }
+    ctx.globalAlpha = model.development;
+    front(ctx, cold, 'cold');
+    front(ctx, warm, 'warm');
+    if (model.occlusion > 0) {
+      ctx.globalAlpha = smooth(model.occlusion * 3);
+      front(ctx, model.occludedFront.map(mapPoint), 'occluded');
+    }
+    ctx.globalAlpha = 1;
+  }
+  drawCentres(ctx, model);
+
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  const section = $('section').value;
+  if (section === 'station') {
+    const [, y] = mapPoint(station);
+    line(ctx, [[19, y], [415, y]], '#ffdc8077');
+  } else {
+    const isWarm = section === 'warm';
+    const x = isWarm ? model.warm : model.cold;
+    const points = isWarm ? model.warmFront : model.coldFront;
+    const i = points.findIndex(([, y]) => y >= station[1]);
+    const [xa, ya] = points[i - 1];
+    const [xb, yb] = points[i + 1];
+    const angle = Math.atan2(yb - ya, xb - xa) - Math.PI / 2;
+    const dx = Math.cos(angle) * 102;
+    const dy = Math.sin(angle) * 102;
+    line(ctx, [mapPoint([x - dx, station[1] - dy]), mapPoint([x + dx, station[1] + dy])], '#ffdc80de', 1.4);
+  }
+  ctx.restore();
+
+  if ($('wind').checked) drawMapWind(ctx, model);
+  const [sx, sy] = mapPoint(station);
+  diamond(ctx, sx, sy);
+  label(ctx, 'Rennes', sx + 8, sy - 11, { fill: color.station, strong: true, halo: '#162f48' });
+}
+
+function cloud(ctx, type, x, y, width, height, rain = false) {
+  if (x + width / 2 < 33 || x - width / 2 > W - 9) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(width / 100, height / 30);
+  if (type === 'Ci' || type === 'Cs') {
+    ctx.strokeStyle = type === 'Ci' ? '#e5f1ff' : '#c8dff1';
+    ctx.lineWidth = 2.2;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-44 + i * 6, 8 - i * 5);
+      ctx.bezierCurveTo(-22, 8 - i * 5, 10, -5 - i * 5, 42 - i * 4, -4 - i * 4);
+      ctx.stroke();
+    }
+  } else {
+    const shade = ctx.createLinearGradient(0, -22, 0, 15);
+    shade.addColorStop(0, '#f2f7ff');
+    shade.addColorStop(1, rain ? '#7a98b8' : '#a9c5e0');
+    ctx.fillStyle = shade;
+    ctx.beginPath();
+    ctx.moveTo(-47, 10);
+    if (type === 'Cb' || type === 'TCU') {
+      ctx.bezierCurveTo(-49, 1, -33, -5, -28, -5);
+      ctx.bezierCurveTo(-28, -13, -17, -19, -10, -17);
+      ctx.bezierCurveTo(-15, -28, 4, -32, 13, -23);
+      ctx.bezierCurveTo(25, -25, 34, -22, 46, -23);
+      ctx.bezierCurveTo(49, -19, 37, -16, 25, -15);
+      ctx.bezierCurveTo(32, -10, 29, -3, 37, -3);
+      ctx.bezierCurveTo(48, -1, 49, 5, 45, 10);
+    } else {
+      ctx.bezierCurveTo(-54, 4, -42, -4, -33, -4);
+      ctx.bezierCurveTo(-31, -15, -14, -17, -5, -10);
+      ctx.bezierCurveTo(10, -23, 30, -15, 33, -7);
+      ctx.bezierCurveTo(45, -8, 53, 5, 44, 10);
+    }
+    ctx.quadraticCurveTo(8, 14, -47, 10);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  if (rain) {
+    ctx.save();
+    path(ctx, [[33, y + height / 3], [W - 8, y + height / 3], [W - 8, ground], [33, ground]]);
+    ctx.clip();
+    for (let j = 0; j < 5; j++) {
+      const row = y + height / 3 + 6 + j * 10;
+      for (let i = -2; i <= 2; i++) {
+        const col = x + i * width / 6 + (j % 2) * 4;
+        line(ctx, [[col, row], [col - 3, row + 5]], '#8bbed9a0', 1);
+      }
+    }
+    ctx.restore();
+  }
+
+  if (x > 53 && x < 418) {
+    const top = type === 'Cb' || type === 'TCU' ? height * 1.02 : height * .58;
+    label(ctx, type, x, y - top - 7, { size: 12, align: 'center', strong: true, halo: '#213b57' });
+  }
+}
+
+function airLabel(ctx, content, x, y, fill) {
+  if (x < 74 || x > 398) return;
+  label(ctx, content, x, y, { fill, size: 12, strong: true, align: 'center', halo: '#1e3651' });
+}
+
+function drawCut(model) {
+  const ctx = context($('cut'));
+  const season = $('season').value;
+  const section = $('section').value;
+  const cutAtStation = section === 'station';
+  const warmCut = section === 'warm';
+  const coldCut = section === 'cold';
+  const scale = .87;
+  const reference = cutAtStation ? station[0] : warmCut ? model.warm : model.cold;
+  const cold = W / 2 + (model.cold - reference) * scale;
+  const warm = W / 2 + (model.warm - reference) * scale;
+  const warmSlope = 1.52;
+  const coldSlope = .60;
+  const cloudSpread = Math.max(24, Math.min(87, warm - cold));
+
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#142d47');
+  sky.addColorStop(1, '#284968');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+  const visibility = .45 + .55 * model.development;
+  ctx.globalAlpha = visibility;
+  polygon(ctx, [[cold, ground], [warm, ground], [warm + ground * warmSlope, 0], [cold - ground * coldSlope, 0]], '#976b683b');
+  polygon(ctx, [[0, 0], [cold - ground * coldSlope, 0], [cold, ground], [0, ground]], '#4d8ac930');
+  polygon(ctx, [[warm + ground * warmSlope, 0], [W, 0], [W, ground], [warm, ground]], '#5986ab2c');
+  ctx.globalAlpha = 1;
+  for (let i = 0; i <= 8; i += 2) {
+    const y = ground - i * 24;
+    line(ctx, [[33, y], [W - 8, y]], '#a2c6ec37');
+    label(ctx, i ? i + ' km' : '0', 27, y - (i ? 0 : 6), { size: 10, align: 'right', fill: '#b8cce1' });
+  }
+
+  ctx.save();
+  path(ctx, [[33, 12], [W - 8, 12], [W - 8, ground], [33, ground]]);
+  ctx.clip();
+  ctx.globalAlpha = visibility;
+  line(ctx, [[cold, ground], [cold - ground * coldSlope, 0]], '#75beffb7', 1.9);
+  line(ctx, [[warm, ground], [warm + ground * warmSlope, 0]], '#ff9185bb', 1.9);
+  cloud(ctx, 'Ci', warm + 164, 47, 54, 24);
+  cloud(ctx, 'Cs', warm + 127, 79, 68, 23);
+
+  ctx.globalAlpha = model.development * .8 + .2;
+  cloud(ctx, 'As', warm + 87, 124, 84, 23);
+  cloud(ctx, 'Ns', warm + 42, 166, 87, 41, true);
+  if (season === 'winter') {
+    cloud(ctx, 'St / Sc', warm - cloudSpread * .48, 204, 67, 19);
+    cloud(ctx, 'Ns', cold - 11, 177, 52, 33, true);
+  } else {
+    cloud(ctx, 'TCU', warm - cloudSpread * .43, 189, 42, 45);
+    cloud(ctx, 'Cb', cold - 9, 175, 65, 77, true);
+  }
+  cloud(ctx, 'Cu', cold - 71, 201, 39, 18);
+  cloud(ctx, 'Cu', cold - 122, 194, 40, 21);
+  ctx.globalAlpha = smooth((state.hour - 33) / 4);
+  cloud(ctx, 'Cu', cold - 180, 203, 38, 17, season === 'summer');
+  cloud(ctx, 'Cu', cold - 231, 195, 43, 20);
+
+  ctx.globalAlpha = visibility;
+  if (!warmCut && cold > 88) airLabel(ctx, 'AIR FROID', clamp(cold - 63, 74, 392), 218, '#a3d3ff');
+  if (cutAtStation && warm - cold > 60) airLabel(ctx, 'AIR CHAUD', (cold + warm) / 2, 220, '#ffc1a8');
+  if (warmCut) airLabel(ctx, 'AIR CHAUD', warm - 73, 220, '#ffc1a8');
+  if (!coldCut && warm + 38 < 413) airLabel(ctx, 'AIR FRAIS', clamp(warm + 87, 74, 386), 219, '#b8d7f0');
+  if (coldCut) airLabel(ctx, 'AIR CHAUD', cold + 86, 220, '#ffc1a8');
+  ctx.restore();
+
+  ctx.fillStyle = '#10253b';
+  ctx.fillRect(0, ground, W, H - ground);
+  line(ctx, [[33, ground], [W - 8, ground]], '#a2c6ec68', 1.3);
+  if (cutAtStation) {
+    ctx.save();
+    ctx.setLineDash([4, 5]);
+    line(ctx, [[W / 2, ground], [W / 2, 33]], '#ffdc80a0', 1.2);
+    ctx.restore();
+    diamond(ctx, W / 2, ground);
+    label(ctx, 'Rennes', W / 2, 256, { align: 'center', fill: color.station, strong: true });
+    label(ctx, 'OUEST', 36, 259, { fill: '#c0d3e8', size: 10, strong: true });
+    label(ctx, 'EST', W - 15, 259, { align: 'right', fill: '#c0d3e8', size: 10, strong: true });
+  } else {
+    label(ctx, warmCut ? 'FRONT CHAUD' : 'FRONT FROID', W / 2, 256, {
+      fill: warmCut ? color.warm : color.cold, align: 'center', size: 11, strong: true
+    });
+  }
+}
+
+function drawViews(model) {
+  drawMap(model);
+  drawCut(model);
+}
+
+function redraw() {
+  drawViews(scenario(state.hour));
+}
+
+function refresh() {
+  const model = scenario(state.hour);
+  const hour = Math.round(state.hour);
+  const phase = phaseChanges.filter(change => hour >= change).length;
+  const [name, winter, summer] = textByPhase[phase];
+  const { from, strength } = surfaceWind(model, ...station);
+  const compass = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(from / 45) % 8];
+  const pressure = Math.round(pressureAt(model, ...station)) + ' hPa';
+  const wind = strength < .012 ? 'Vent faible' : 'Vent du ' + compass + ' · ' + String(from).padStart(3, '0') + '°';
+  $('phase').textContent = name;
+  $('observation').textContent = $('season').value === 'summer' && summer ? summer : winter;
+  $('windReadout').textContent = wind + ' · ' + pressure;
+  $('windRose').style.setProperty('--bearing', (from + 180) + 'deg');
+  $('windRose').querySelector('i').hidden = strength < .012;
+  $('time').textContent = 'H+' + String(hour).padStart(2, '0');
+  $('progress').value = hour;
+  $('progress').setAttribute('aria-valuetext', $('time').textContent + ' · ' + name);
+  const selected = phase < 5 ? phase : phase === 7 ? 6 : 5;
+  phaseButtons.forEach((button, index) => button.setAttribute('aria-current', index === selected ? 'true' : 'false'));
+  const mapPhase = [6, 20, 36, 44, 64].filter(change => hour >= change).length;
+  $('mapPhase').textContent = mapByPhase[mapPhase];
+  drawViews(model);
+}
+
+function updateSection() {
+  const section = $('section').value;
+  $('cutMeta').textContent = {
+    station: 'Ouest → Est', warm: 'Front chaud', cold: 'Front froid'
+  }[section];
+  $('cutLegend').innerHTML = section === 'station'
+    ? '<span><i class="station-key">◆</i>Observateur fixe</span><span>Altitude en km · coupe schématique</span>'
+    : '<span>Coupe mobile · axe figuré en jaune sur la carte</span>';
+}
+
+const modeButtons = [...document.querySelectorAll('[data-mode-choice]')];
+modeButtons.forEach(button => button.addEventListener('click', () => {
+  const mode = button.dataset.modeChoice;
+  const observerMode = mode === 'observer';
+  $('layout').dataset.mode = mode;
+  modeButtons.forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
+  $('mapDrawer').hidden = !observerMode;
+  if (observerMode) {
+    $('mapDrawer').append($('mapPanel'));
+    $('views').append($('observer'));
+  } else {
+    $('views').prepend($('mapPanel'));
+    $('views').after($('observer'));
+  }
+  redraw();
+}));
+
+$('season').addEventListener('change', refresh);
+$('section').addEventListener('change', () => {
+  updateSection();
+  redraw();
+});
+for (const id of ['isobars', 'fronts', 'wind']) $(id).addEventListener('change', redraw);
+$('windReference').addEventListener('change', () => {
+  if ($('windReference').checked) $('wind').checked = true;
+  redraw();
+});
+$('expandMap').addEventListener('click', () => {
+  const expanded = $('expandMap').getAttribute('aria-pressed') !== 'true';
+  $('expandMap').setAttribute('aria-pressed', String(expanded));
+  $('expandMap').textContent = expanded ? 'Réduire' : 'Agrandir';
+  $('mapPanel').dataset.expanded = String(expanded);
+  redraw();
+});
+$('mapDrawer').addEventListener('toggle', redraw);
+
+function setPlaying(playing) {
+  state.playing = playing;
+  $('play').textContent = playing ? 'Ⅱ Pause' : '▶ Lire';
+  if (!playing) cancelAnimationFrame(state.frame);
+}
+
+function seek(hour) {
+  setPlaying(false);
+  state.hour = hour;
+  refresh();
+}
+
+function animateTo(target, duration, easing) {
+  cancelAnimationFrame(state.frame);
+  setPlaying(true);
+  const origin = state.hour;
+  const start = performance.now();
+  function animate(now) {
+    const previousHour = Math.round(state.hour);
+    const fraction = clamp((now - start) / duration, 0, 1);
+    state.hour = fraction === 1 ? target : origin + (target - origin) * easing(fraction);
+    if (Math.round(state.hour) !== previousHour || fraction === 1) refresh();
+    else redraw();
+    if (fraction === 1) setPlaying(false);
+    else state.frame = requestAnimationFrame(animate);
+  }
+  state.frame = requestAnimationFrame(animate);
+}
+
+$('play').addEventListener('click', () => {
+  if (state.playing) {
+    setPlaying(false);
+    return;
+  }
+  if (state.hour >= durationHours) seek(0);
+  animateTo(durationHours, (durationHours - state.hour) * 480, fraction => fraction);
+});
+$('reset').addEventListener('click', () => seek(0));
+$('progress').addEventListener('input', event => seek(Number(event.target.value)));
+phaseButtons.forEach(button => button.addEventListener('click', () => {
+  const target = Number(button.dataset.hour);
+  const distance = Math.abs(target - state.hour);
+  if (distance < .5 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    seek(target);
+    return;
+  }
+  animateTo(target, clamp(distance * 220, 550, 2800), smooth);
+}));
+const observer = new ResizeObserver(redraw);
+observer.observe($('map'));
+observer.observe($('cut'));
+updateSection();
+refresh();
+</script>
+</body>
+</html>
