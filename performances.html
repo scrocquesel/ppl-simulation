@@ -183,7 +183,7 @@
                   <span class="dial-value runway-heading" id="dial-runway"></span>
                   <span class="dial-value wind-heading" id="dial-wind"></span>
                 </div>
-                <p class="instrument-help">Glisse le repère vert pour orienter la piste et la flèche ambre pour tourner le vent.</p>
+                <p class="instrument-help">Glisse le repère vert de la piste ou la flèche ambre du vent. Tu peux aussi les survoler et tourner la molette.</p>
                 <div data-ranges="wind-speed"></div>
               </figcaption>
             </figure>
@@ -244,7 +244,7 @@
     "use strict";
 
     const { aircraftPerformance, pressureAltitude, runwayWind, temperatureBounds } = PerformanceAvion01;
-    const { draw, enableDrag, runwayNumber } = PerformanceWindRose;
+    const { draw, enableControls, runwayNumber } = PerformanceWindRose;
 
     function evaluate(conditions) {
       const departure = conditions.role === "departure";
@@ -442,7 +442,7 @@
       slot.innerHTML = slot.dataset.ranges.split(" ").map((id) => rangeField(ranges.find((range) => range.id === id))).join("");
     }
     let selectedTemperature = $("temperature").valueAsNumber;
-    enableDrag($("wind-rose"), $("runway-heading"), $("wind-direction"), $("wind-speed"));
+    enableControls($("wind-rose"), $("runway-heading"), $("wind-direction"), $("wind-speed"));
     for (const tabs of tabGroups) {
       for (const [index, tab] of tabs.entries()) {
         tab.addEventListener("click", () => {

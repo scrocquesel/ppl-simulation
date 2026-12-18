@@ -125,8 +125,9 @@ const PerformanceWindRose = (() => {
     ctx.restore();
   }
 
-  function enableDrag(canvas, runway, wind, speed) {
+  function enableControls(canvas, runway, wind, speed) {
     let drag;
+    let wheelTarget;
     const pointerPosition = (event) => {
       const bounds = canvas.getBoundingClientRect();
       return {
@@ -134,35 +135,57 @@ const PerformanceWindRose = (() => {
         y: (event.clientY - bounds.top) * size / bounds.height - center
       };
     };
+    const setHeading = (input, angle) => {
+      input.value = (angle + 360) % 360;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
     const setAngle = ({ x, y }) => {
       if (Math.hypot(x, y) < 20) return;
       const angle = Math.round(Math.atan2(x, -y) * 180 / Math.PI);
-      drag.input.value = (angle + 360) % 360;
-      drag.input.dispatchEvent(new Event("input", { bubbles: true }));
+      setHeading(drag.input, angle);
+    };
+    const markerAt = ({ x, y }) => {
+      const direction = radians(wind.valueAsNumber);
+      const across = x * Math.cos(direction) + y * Math.sin(direction);
+      const along = y * Math.cos(direction) - x * Math.sin(direction) + windRadius;
+      const onArrow = Math.abs(across) <= 11 && along >= -11 && along <= arrowLength(speed.valueAsNumber, Number(speed.max)) + 4;
+      if (onArrow) return wind;
+
+      const heading = radians(runway.valueAsNumber);
+      const distance = Math.hypot(x - runwayRadius * Math.sin(heading), y + runwayRadius * Math.cos(heading));
+      return distance <= 14 ? runway : null;
     };
 
     canvas.addEventListener("pointerdown", (event) => {
+      wheelTarget = undefined;
       if (drag || event.button !== 0) return;
       const position = pointerPosition(event);
       const radius = Math.hypot(position.x, position.y);
       if (radius < 82 || radius > 195) return;
       event.preventDefault();
-      const direction = radians(wind.valueAsNumber);
-      const across = position.x * Math.cos(direction) + position.y * Math.sin(direction);
-      const along = position.y * Math.cos(direction) - position.x * Math.sin(direction) + windRadius;
-      const onArrow = Math.abs(across) <= 11 && along >= -11 && along <= arrowLength(speed.valueAsNumber, Number(speed.max)) + 4;
       const outerRing = radius >= (runwayRadius + windRadius) / 2;
-      drag = { input: outerRing || onArrow ? wind : runway, pointer: event.pointerId };
+      drag = { input: markerAt(position) ?? (outerRing ? wind : runway), pointer: event.pointerId };
       canvas.setPointerCapture(event.pointerId);
       setAngle(position);
     });
     canvas.addEventListener("pointermove", (event) => {
+      wheelTarget = undefined;
       if (drag?.pointer === event.pointerId) setAngle(pointerPosition(event));
     });
+    canvas.addEventListener("pointerleave", () => { wheelTarget = undefined; });
     canvas.addEventListener("lostpointercapture", (event) => {
       if (drag?.pointer === event.pointerId) drag = undefined;
     });
+    canvas.addEventListener("wheel", (event) => {
+      if (drag || event.ctrlKey || !event.deltaY || !event.cancelable) return;
+      const input = wheelTarget ?? markerAt(pointerPosition(event));
+      if (!input) return;
+      event.preventDefault();
+      // Retain the selected marker while it rotates away from the stationary pointer.
+      wheelTarget = input;
+      setHeading(input, input.valueAsNumber + (event.deltaY < 0 ? 1 : -1));
+    }, { passive: false });
   }
 
-  return { draw, enableDrag, runwayNumber };
+  return { draw, enableControls, runwayNumber };
 })();
