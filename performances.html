@@ -463,6 +463,15 @@
       if (event.target.id === "temperature") selectedTemperature = event.target.valueAsNumber;
       updateExplore();
     });
+    form.addEventListener("wheel", (event) => {
+      const slider = event.target;
+      if (!slider.matches('input[type="range"]:enabled') || event.ctrlKey || !event.deltaY || !event.cancelable) return;
+      event.preventDefault();
+      const previous = slider.value;
+      if (event.deltaY < 0) slider.stepUp();
+      else slider.stepDown();
+      if (slider.value !== previous) slider.dispatchEvent(new Event("input", { bubbles: true }));
+    }, { passive: false });
     form.addEventListener("submit", (event) => event.preventDefault());
     form.addEventListener("reset", () => requestAnimationFrame(() => {
       for (const tabs of tabGroups) selectTab(tabs, tabs[0]);
