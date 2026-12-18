@@ -34,7 +34,7 @@
     .hero-body > p:last-child { color: #c4d6cf; margin-top: .8rem; }
     main.wrap { padding-block: 1.6rem 3.5rem; }
     .card { padding: clamp(1rem, 3vw, 1.6rem); border: 1px solid var(--line); background: #fffefa; border-radius: 1rem; }
-    .stack { display: grid; gap: 1rem; min-width: 0; }
+    .results { display: grid; gap: 1rem; min-width: 0; }
     .scene-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
     .piste { background: #183330; color: #eff8ed; border-color: #183330; }
     .piste p { font-size: .81rem; color: #c1d9cc; }
@@ -85,6 +85,14 @@
     .glossary dt { font-weight: 750; }
     .glossary dd { margin: 0; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (width > 960px) {
+      .results {
+        position: sticky;
+        top: 1rem;
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto;
+      }
+    }
     @media (max-width: 960px) {
       .scene-grid { grid-template-columns: minmax(0, 1fr); }
     }
@@ -185,7 +193,7 @@
         <div><button type="reset" class="button">Rétablir les réglages initiaux</button></div>
       </form>
 
-      <div class="stack">
+      <div class="results">
         <section class="card piste" aria-labelledby="explore-runway-title">
           <h2 id="explore-runway-title">Distances sur la piste</h2>
           <div id="explore-runway"></div>
