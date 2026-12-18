@@ -20,6 +20,11 @@ const PerformanceAvion01 = (() => {
     }
   };
   const lerp = (a, b, k) => a + (b - a) * k;
+  const isaTemperature = (altitude) => 15 - 2e-3 * altitude;
+  const temperatureBounds = (altitude) => {
+    const isa = isaTemperature(altitude);
+    return { min: isa - 20, max: isa + 20 };
+  };
   function bracket(value, grid) {
     const i = Math.min(grid.length - 2, Math.max(0, grid.findIndex((x) => x >= value) - 1));
     return { i, k: (value - grid[i]) / (grid[i + 1] - grid[i]), bounds: [grid[i], grid[i + 1]] };
@@ -49,7 +54,7 @@ const PerformanceAvion01 = (() => {
     if (!Number.isFinite(mass)) errors.push("Masse non disponible : compléter Essence et relier le bilan au centrage ; si le lien est déjà actif, vérifier les phases carburant et les saisies de chargement.");
     else if (mass < 700 || mass > 900) errors.push(`Masse hors tableau : ${mass.toFixed(1)} kg ; plage 700 à 900 kg, sans extrapolation.`);
     if (!Number.isFinite(altitude) || altitude < 0 || altitude > 8e3) errors.push("Altitude-pression hors tableau : 0 à 8000 ft.");
-    const isa = Number.isFinite(altitude) ? 15 - 2e-3 * altitude : null;
+    const isa = Number.isFinite(altitude) ? isaTemperature(altitude) : null;
     const rawDelta = Number.isFinite(temperature) && isa !== null ? temperature - isa : null;
     // Keep exact table boundaries reachable despite subtraction roundoff.
     const epsilon = 1e-12;
@@ -89,5 +94,5 @@ const PerformanceAvion01 = (() => {
     };
   }
 
-  return { CONFIGURATION_AVION01, TABLES_AVION01, aircraftPerformance, pressureAltitude, runwayWind };
+  return { CONFIGURATION_AVION01, TABLES_AVION01, aircraftPerformance, pressureAltitude, runwayWind, temperatureBounds };
 })();

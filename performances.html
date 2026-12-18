@@ -14,13 +14,12 @@
       --mint: #dceddf;
       --paper: #f5f5ee;
       --line: #d8dfd5;
-      --rust: #982f22;
       font: 16px/1.5 system-ui, sans-serif;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; color: var(--ink); background: var(--paper); }
-    button, input, select { font: inherit; }
-    button, select, summary { cursor: pointer; }
+    button, input { font: inherit; }
+    button, summary { cursor: pointer; }
     [hidden] { display: none !important; }
     :focus-visible { outline: 3px solid #007b64; outline-offset: 4px; }
     .wrap { width: min(1190px, calc(100% - 3rem)); margin-inline: auto; }
@@ -70,8 +69,23 @@
     .field { font-size: .86rem; }
     .field label { display: block; font-weight: 700; }
     .field-value { display: block; color: var(--accent); font-weight: 750; font-variant-numeric: tabular-nums; margin-top: .1rem; }
-    .field input, .field select { width: 100%; accent-color: var(--accent); margin: .35rem 0 0; }
-    .field select, .field input[type="number"] { min-width: 0; min-height: 44px; border: 1px solid #95aea2; border-radius: .45rem; background: white; color: var(--ink); padding: .35rem; }
+    .field input { width: 100%; accent-color: var(--accent); margin: .35rem 0 0; }
+    .choice-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+    .choice-set legend { margin-bottom: .4rem; }
+    .choice { position: relative; display: grid; justify-items: start; align-content: start; gap: .32rem; padding: .48rem .6rem; border: 1px solid #aebfb4; border-radius: .55rem; background: white; font-size: .83rem; font-weight: 690; cursor: pointer; }
+    .choice input { position: absolute; inset: .56rem .54rem auto auto; width: .86rem; height: .86rem; margin: 0; accent-color: var(--accent); }
+    .choice:has(:checked) { border-color: var(--accent); background: var(--mint); box-shadow: inset 0 0 0 1px var(--accent); }
+    .choice:has(:focus-visible) { outline: 3px solid #007b64; outline-offset: 3px; }
+    .choice-symbol { width: 1.65rem; height: 1.1rem; position: relative; color: var(--accent); }
+    .flight-icon { border-bottom: 1px solid currentColor; }
+    .flight-icon::after { content: "✈︎"; position: absolute; inset: -.32rem 0 auto; font-size: 1.28rem; text-align: center; transform: rotate(-24deg); }
+    .landing-icon::after { transform: rotate(22deg); }
+    .hard-icon { border-radius: .2rem; background: #4a605b; }
+    .hard-icon::after { content: ""; position: absolute; top: .48rem; inset-inline: .2rem; border-top: 2px dashed white; }
+    .grass-icon { border-radius: .2rem; background: repeating-linear-gradient(115deg, #00614b 0 2px, #dceddf 2px 6px); }
+    .setting-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; padding: .24rem; border: 1px solid var(--line); border-radius: .65rem; background: #edf1e9; }
+    .setting-tabs button { min-height: 40px; padding: .32rem .4rem; border: 1px solid transparent; border-radius: .45rem; color: var(--muted); background: transparent; font-size: .82rem; font-weight: 700; }
+    .setting-tabs button[aria-selected="true"] { border-color: #b7c9bd; background: #fffefa; color: var(--accent); }
     .control-group > div + div, .control-group > .control-grid { margin-top: .75rem; }
     .control-group legend { width: 100%; padding-top: .85rem; margin-bottom: .45rem; border-top: 1px solid var(--line); }
     .field-note { margin-top: .5rem; }
@@ -79,6 +93,19 @@
     .readout output { display: block; font-weight: 750; color: var(--accent); font-variant-numeric: tabular-nums; }
     .single-readout { display: block; font-weight: 750; color: var(--accent); }
     .field input[type="range"] { display: block; min-height: 28px; }
+    .range-limits { display: flex; justify-content: space-between; gap: .5rem; color: var(--muted); font-size: .75rem; }
+    .wind-instrument { margin: 0 0 .9rem; padding: .35rem .7rem .75rem; border: 1px solid #2e514d; border-radius: .85rem; background: #102925; color: #e6f4ec; }
+    .wind-instrument canvas { display: block; width: min(100%, 390px); height: auto; margin: auto; touch-action: none; cursor: grab; }
+    .wind-instrument canvas:active { cursor: grabbing; }
+    .dial-values { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem .65rem; }
+    .dial-value { border: 1px solid #42645c; border-radius: .4rem; padding: .25rem .55rem; font-size: .8rem; font-variant-numeric: tabular-nums; }
+    .dial-value.runway-heading { color: #c8f2bf; }
+    .dial-value.wind-heading { color: #ffce91; }
+    .instrument-help { margin-top: .55rem; text-align: center; color: #c2d7cd; font-size: .78rem; }
+    #wind-direction, #wind-speed { accent-color: #a45b14; }
+    .wind-instrument #field-wind-speed { max-width: 22rem; margin: .65rem auto 0; }
+    .wind-instrument #field-wind-speed .field-value { color: #ffce91; }
+    .wind-instrument #wind-speed { accent-color: #ffca84; }
     footer { border-top: 1px solid #d6ddd2; padding-block: 1.25rem; }
     footer .method { margin: .7rem 0 0; max-width: 90ch; }
     .glossary { display: grid; grid-template-columns: auto 1fr; gap: .4rem .8rem; font-size: .85rem; }
@@ -98,6 +125,7 @@
     }
     @media (max-width: 660px) {
       .wrap { width: calc(100% - 1.5rem); }
+      .condition-choices { grid-template-columns: minmax(0, 1fr); }
     }
   </style>
 </head>
@@ -114,39 +142,28 @@
     <noscript>Activez JavaScript pour calculer les distances.</noscript>
     <div class="scene-grid">
       <form class="card controls" id="conditions-form" aria-label="Conditions de calcul">
-        <div class="control-grid">
-          <div class="field"><label for="role">Phase de vol</label>
-            <select id="role"><option value="departure">Décollage</option><option value="destination">Atterrissage</option></select>
-          </div>
-          <div class="field"><label for="surface">Surface</label>
-            <select id="surface"><option value="dry-hard">Dur sec</option><option value="dry-grass">Herbe sèche</option></select>
-          </div>
+        <div class="control-grid condition-choices">
+          <fieldset class="choice-set">
+            <legend>Phase de vol</legend>
+            <label class="choice"><input type="radio" name="role" value="departure" checked><span class="choice-symbol flight-icon" aria-hidden="true"></span>Décollage</label>
+            <label class="choice"><input type="radio" name="role" value="destination"><span class="choice-symbol flight-icon landing-icon" aria-hidden="true"></span>Atterrissage</label>
+          </fieldset>
+          <fieldset class="choice-set">
+            <legend>Surface</legend>
+            <label class="choice"><input type="radio" name="surface" value="dry-hard" checked><span class="choice-symbol hard-icon" aria-hidden="true"></span>Dur sec</label>
+            <label class="choice"><input type="radio" name="surface" value="dry-grass"><span class="choice-symbol grass-icon" aria-hidden="true"></span>Herbe sèche</label>
+          </fieldset>
         </div>
 
         <fieldset class="control-group">
           <legend>Altitude-pression</legend>
-          <div class="field">
-            <label for="altitude-mode">Mode de saisie de l’altitude</label>
-            <select id="altitude-mode" aria-controls="altitude-direct altitude-from-qnh">
-              <option value="direct">Saisir l’altitude-pression</option>
-              <option value="qnh">Calculer avec l’altitude et le QNH</option>
-            </select>
+          <div class="setting-tabs" id="altitude-mode" role="tablist" aria-label="Mode de calcul de l’altitude-pression">
+            <button type="button" role="tab" id="altitude-tab-direct" aria-selected="true" aria-controls="altitude-direct" data-mode="direct">Altitude-pression directe</button>
+            <button type="button" role="tab" id="altitude-tab-qnh" aria-selected="false" tabindex="-1" aria-controls="altitude-from-qnh" data-mode="qnh">Altitude terrain + QNH</button>
           </div>
-          <div id="altitude-direct" class="field">
-            <label for="altitude">Altitude-pression (ft)</label>
-            <input id="altitude" type="number" step="any" inputmode="decimal" value="0">
-          </div>
-          <div id="altitude-from-qnh" hidden>
-            <div class="control-grid">
-              <div class="field">
-                <label for="elevation">Altitude topographique de l’aérodrome (ft)</label>
-                <input id="elevation" type="number" step="any" inputmode="decimal" value="0">
-              </div>
-              <div class="field">
-                <label for="qnh">QNH du jour (hPa)</label>
-                <input id="qnh" type="number" min="1" step="any" inputmode="decimal" value="1013">
-              </div>
-            </div>
+          <div id="altitude-direct" role="tabpanel" aria-labelledby="altitude-tab-direct" data-ranges="altitude"></div>
+          <div id="altitude-from-qnh" role="tabpanel" aria-labelledby="altitude-tab-qnh" hidden>
+            <div class="control-grid" data-ranges="elevation qnh"></div>
             <p class="small field-note">Altitude-pression ≈ altitude de l’aérodrome + (1013 − QNH) × 30 ft.</p>
             <output class="readout single-readout" id="pressure-result" for="elevation qnh"></output>
           </div>
@@ -154,46 +171,36 @@
 
         <fieldset class="control-group">
           <legend>Vent</legend>
-          <div class="field">
-            <label for="wind-mode">Mode de saisie du vent</label>
-            <select id="wind-mode" aria-controls="wind-from-direction field-headwind">
-              <option value="direction">Calculer avec la direction et la force</option>
-              <option value="direct">Saisir le vent longitudinal</option>
-            </select>
+          <div class="setting-tabs" id="wind-mode" role="tablist" aria-label="Mode de calcul du vent">
+            <button type="button" role="tab" id="wind-tab-rose" aria-selected="true" aria-controls="wind-from-direction" data-mode="direction">Rose des vents</button>
+            <button type="button" role="tab" id="wind-tab-direct" aria-selected="false" tabindex="-1" aria-controls="direct-wind-control" data-mode="direct">Vent longitudinal direct</button>
           </div>
-          <div id="wind-from-direction">
-            <div class="control-grid">
-              <div class="field">
-                <label for="runway-heading">QFU de la piste (°)</label>
-                <input id="runway-heading" type="number" min="0" max="360" step="any" inputmode="decimal" value="270" aria-describedby="wind-reference">
-              </div>
-              <div class="field">
-                <label for="wind-direction">Direction d’où vient le vent (°)</label>
-                <input id="wind-direction" type="number" min="0" max="360" step="any" inputmode="decimal" value="270" aria-describedby="wind-reference">
-              </div>
-              <div class="field">
-                <label for="wind-speed">Force du vent (kt)</label>
-                <input id="wind-speed" type="number" min="0" step="any" inputmode="decimal" value="0">
-              </div>
-            </div>
+          <div id="wind-from-direction" role="tabpanel" aria-labelledby="wind-tab-rose">
+            <figure class="wind-instrument">
+              <canvas id="wind-rose" width="800" height="800" aria-hidden="true"></canvas>
+              <figcaption>
+                <div class="dial-values" aria-hidden="true">
+                  <span class="dial-value runway-heading" id="dial-runway"></span>
+                  <span class="dial-value wind-heading" id="dial-wind"></span>
+                </div>
+                <p class="instrument-help">Glisse le repère vert pour orienter la piste et la flèche ambre pour tourner le vent.</p>
+                <div data-ranges="wind-speed"></div>
+              </figcaption>
+            </figure>
+            <div class="control-grid" data-ranges="runway-heading wind-direction"></div>
             <p class="small field-note" id="wind-reference">Ex. 270° pour la piste 27. Utilisez la même référence, magnétique ou vraie, pour le QFU et le vent.</p>
             <div class="readout">
               <div><label for="wind-longitudinal">Vent longitudinal</label><output id="wind-longitudinal" for="runway-heading wind-direction wind-speed"></output></div>
               <div><label for="wind-cross">Vent de travers</label><output id="wind-cross" for="runway-heading wind-direction wind-speed"></output></div>
             </div>
-            <p class="small field-note" id="wind-error" role="status" hidden></p>
           </div>
-          <div id="direct-wind-control" hidden></div>
+          <div id="direct-wind-control" role="tabpanel" aria-labelledby="wind-tab-direct" data-ranges="headwind" hidden></div>
         </fieldset>
 
         <fieldset class="control-group">
           <legend>Température, masse et distances disponibles</legend>
-          <div class="control-grid" id="explore-controls">
-            <div class="field">
-              <label for="temperature">Température du jour (°C)</label>
-              <input id="temperature" type="number" step="any" inputmode="decimal" value="15">
-            </div>
-          </div>
+          <div class="control-grid" data-ranges="temperature mass tora clearway lda factor"></div>
+          <p class="small field-note" id="temperature-adjustment" role="status" hidden></p>
         </fieldset>
         <div><button type="reset" class="button">Rétablir les réglages initiaux</button></div>
       </form>
@@ -232,10 +239,12 @@
   </footer>
 
   <script src="performance-avion01.js"></script>
+  <script src="performances-rose.js"></script>
   <script>
     "use strict";
 
-    const { aircraftPerformance, pressureAltitude, runwayWind } = PerformanceAvion01;
+    const { aircraftPerformance, pressureAltitude, runwayWind, temperatureBounds } = PerformanceAvion01;
+    const { draw, enableDrag, runwayNumber } = PerformanceWindRose;
 
     function evaluate(conditions) {
       const departure = conditions.role === "departure";
@@ -309,47 +318,77 @@
     }
 
     const ranges = [
+      { id: "altitude", label: "Altitude-pression", min: 0, max: 8000, step: 10, initial: 0, display: (n) => `${fmt(n)} ft` },
+      { id: "elevation", label: "Altitude topographique de l’aérodrome", min: -1500, max: 10500, step: 10, initial: 0, display: (n) => `${fmt(n)} ft` },
+      { id: "qnh", label: "QNH du jour", min: 870, max: 1085, step: 1, initial: 1013, display: (n) => `${fmt(n)} hPa` },
+      { id: "temperature", label: "Température du jour", min: -5, max: 35, step: 0.1, initial: 15, display: (n) => `${fmt(n)} °C`, edges: true },
+      { id: "runway-heading", label: "QFU de la piste", min: 0, max: 359, step: 1, initial: 270, display: (n) => `${n}°` },
+      { id: "wind-direction", label: "Direction d’où vient le vent", min: 0, max: 359, step: 1, initial: 320, display: (n) => `${n}°` },
+      { id: "wind-speed", label: "Force du vent", min: 0, max: 60, step: 1, initial: 14, display: (n) => `${n} kt` },
       { id: "mass", label: "Masse", min: 700, max: 900, step: 5, initial: 800, display: (n) => `${fmt(n)} kg` },
       { id: "headwind", label: "Vent longitudinal", min: -10, max: 30, step: 1, initial: 0, display: windLabel },
-      { id: "tora", label: "TORA", min: 100, max: 1800, step: 5, initial: 560, display: metres, phase: "departure" },
+      { id: "tora", label: "TORA", min: 100, max: 3000, step: 5, initial: 560, display: metres, phase: "departure", edges: true },
       { id: "clearway", label: "Prolongement dégagé", min: 0, max: 600, step: 5, initial: 90, display: metres, phase: "departure" },
       { id: "lda", label: "LDA", min: 100, max: 1800, step: 5, initial: 560, display: metres, phase: "destination" },
       { id: "factor", label: "Coef. sur la distance totale", min: 1, max: 1.6, step: 0.05, initial: 1.3, display: (n) => `× ${fmt(n)}` }
     ];
 
-    function rangeField({ id, label, min, max, step, initial }) {
+    function rangeField({ id, label, min, max, step, initial, edges }) {
       return `<div class="field" id="field-${id}">
         <label for="${id}">${label}</label>
         <span class="field-value" id="value-${id}"></span>
         <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${initial}">
+        ${edges ? `<div class="range-limits"><span id="min-${id}"></span><span id="max-${id}"></span></div>` : ""}
       </div>`;
     }
 
-    function readAltitude() {
-      const useQnh = $("altitude-mode").value === "qnh";
-      $("altitude-direct").hidden = useQnh;
-      $("altitude-from-qnh").hidden = !useQnh;
-      if (!useQnh) return $("altitude").valueAsNumber;
+    const tabGroups = Array.from(document.querySelectorAll(".setting-tabs"), (group) =>
+      Array.from(group.querySelectorAll('[role="tab"]')));
+    const activeMode = (group) => $(group).querySelector('[aria-selected="true"]').dataset.mode;
 
+    function selectTab(tabs, selected) {
+      for (const tab of tabs) {
+        const active = tab === selected;
+        tab.setAttribute("aria-selected", String(active));
+        tab.tabIndex = active ? 0 : -1;
+        $(tab.getAttribute("aria-controls")).hidden = !active;
+      }
+    }
+
+    function readAltitude() {
+      if (activeMode("altitude-mode") === "direct") return $("altitude").valueAsNumber;
       const altitude = pressureAltitude($("elevation").valueAsNumber, $("qnh").valueAsNumber);
-      $("pressure-result").textContent = Number.isFinite(altitude)
-        ? `Altitude-pression calculée · ${fmt(altitude)} ft`
-        : "Renseignez l’altitude de l’aérodrome et un QNH supérieur à zéro.";
+      $("pressure-result").textContent = `Altitude-pression calculée · ${fmt(altitude)} ft`;
       return altitude;
     }
 
     function readWind() {
-      const useDirection = $("wind-mode").value === "direction";
-      $("wind-from-direction").hidden = !useDirection;
-      $("direct-wind-control").hidden = useDirection;
-      if (!useDirection) return $("headwind").valueAsNumber;
+      if (activeMode("wind-mode") === "direct") return $("headwind").valueAsNumber;
+      const heading = $("runway-heading").valueAsNumber;
+      const direction = $("wind-direction").valueAsNumber;
+      const speed = $("wind-speed").valueAsNumber;
+      const wind = runwayWind(heading, direction, speed);
+      draw($("wind-rose"), heading, direction, speed, Number($("wind-speed").max));
+      $("dial-runway").textContent = `Piste ${runwayNumber(heading)} · QFU ${heading}°`;
+      $("dial-wind").textContent = `Vent ${direction}° · ${speed} kt`;
+      $("wind-longitudinal").textContent = windLabel(wind.headwind);
+      $("wind-cross").textContent = crosswindLabel(wind.crosswind);
+      return wind.headwind;
+    }
 
-      const wind = runwayWind($("runway-heading").valueAsNumber, $("wind-direction").valueAsNumber, $("wind-speed").valueAsNumber);
-      $("wind-longitudinal").textContent = wind ? windLabel(wind.headwind) : "—";
-      $("wind-cross").textContent = wind ? crosswindLabel(wind.crosswind) : "—";
-      $("wind-error").hidden = Boolean(wind);
-      $("wind-error").textContent = wind ? "" : "Indiquez les deux directions entre 0° et 360° et une force de vent positive ou nulle.";
-      return wind?.headwind;
+    function readTemperature(altitude) {
+      const input = $("temperature");
+      const bounds = altitude >= 0 && altitude <= 8000 ? temperatureBounds(altitude) : { min: -21, max: 35 };
+      // Round inward so every tenth of a degree remains within the table.
+      input.min = Math.ceil(bounds.min * 10 - 1e-8) / 10;
+      input.max = Math.floor(bounds.max * 10 + 1e-8) / 10;
+      input.valueAsNumber = selectedTemperature;
+      const temperature = input.valueAsNumber;
+      const adjustment = $("temperature-adjustment");
+      adjustment.hidden = temperature === selectedTemperature;
+      adjustment.textContent = adjustment.hidden ? "" :
+        `Température visée ${fmt(selectedTemperature)} °C · Calcul à ${fmt(temperature)} °C, borne de la table à cette altitude-pression.`;
+      return temperature;
     }
 
     function verdict(result) {
@@ -360,26 +399,33 @@
       return "Le roulement et la distance totale tiennent.";
     }
 
-    function updateExplore() {
-      const conditions = { role: $("role").value, surface: $("surface").value };
-      for (const { id } of ranges) conditions[id] = $(id).valueAsNumber;
-      conditions.altitude = readAltitude();
-      conditions.temperature = $("temperature").valueAsNumber;
+    const form = $("conditions-form");
 
-      for (const { id, display, phase } of ranges) {
-        const output = display(conditions[id]);
+    function updateExplore() {
+      const altitude = readAltitude();
+      const conditions = {
+        role: form.elements.role.value, surface: form.elements.surface.value,
+        altitude, temperature: readTemperature(altitude), headwind: readWind(),
+        mass: $("mass").valueAsNumber, factor: $("factor").valueAsNumber,
+        tora: $("tora").valueAsNumber, clearway: $("clearway").valueAsNumber, lda: $("lda").valueAsNumber
+      };
+      for (const { id, display, phase, edges } of ranges) {
+        const input = $(id);
+        const output = display(input.valueAsNumber);
         if (phase) $(`field-${id}`).hidden = phase !== conditions.role;
         $(`value-${id}`).textContent = output;
-        $(id).setAttribute("aria-valuetext", output);
+        input.setAttribute("aria-valuetext", output);
+        if (edges) {
+          $(`min-${id}`).textContent = display(Number(input.min));
+          $(`max-${id}`).textContent = display(Number(input.max));
+        }
       }
 
-      conditions.headwind = readWind();
-      const inputsReady = [conditions.altitude, conditions.temperature, conditions.headwind].every(Number.isFinite);
-      const result = inputsReady ? evaluate(conditions) : null;
-      $("explore-details").hidden = !result?.valid;
-      if (!result?.valid) {
+      const result = evaluate(conditions);
+      $("explore-details").hidden = !result.valid;
+      if (!result.valid) {
         $("explore-runway").textContent = "Schéma indisponible pour ces conditions.";
-        $("explore-result").textContent = result?.errors.join(" ") || "Renseignez l’altitude-pression, la température du jour et le vent pour calculer les distances.";
+        $("explore-result").textContent = result.errors.join(" ");
         $("explore-method").replaceChildren();
         $("explore-live").textContent = $("explore-result").textContent;
         return;
@@ -392,12 +438,37 @@
       $("explore-live").textContent = `${summary} ${metres(result.required)} requis.`;
     }
 
-    $("explore-controls").insertAdjacentHTML("beforeend", ranges.filter(({ id }) => id !== "headwind").map(rangeField).join(""));
-    $("direct-wind-control").innerHTML = rangeField(ranges.find(({ id }) => id === "headwind"));
-    const form = $("conditions-form");
-    form.addEventListener("input", updateExplore);
+    for (const slot of form.querySelectorAll("[data-ranges]")) {
+      slot.innerHTML = slot.dataset.ranges.split(" ").map((id) => rangeField(ranges.find((range) => range.id === id))).join("");
+    }
+    let selectedTemperature = $("temperature").valueAsNumber;
+    enableDrag($("wind-rose"), $("runway-heading"), $("wind-direction"), $("wind-speed"));
+    for (const tabs of tabGroups) {
+      for (const [index, tab] of tabs.entries()) {
+        tab.addEventListener("click", () => {
+          selectTab(tabs, tab);
+          updateExplore();
+        });
+        tab.addEventListener("keydown", (event) => {
+          const next = { ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length,
+            Home: 0, End: tabs.length - 1 }[event.key];
+          if (next === undefined) return;
+          event.preventDefault();
+          tabs[next].click();
+          tabs[next].focus();
+        });
+      }
+    }
+    form.addEventListener("input", (event) => {
+      if (event.target.id === "temperature") selectedTemperature = event.target.valueAsNumber;
+      updateExplore();
+    });
     form.addEventListener("submit", (event) => event.preventDefault());
-    form.addEventListener("reset", () => requestAnimationFrame(updateExplore));
+    form.addEventListener("reset", () => requestAnimationFrame(() => {
+      for (const tabs of tabGroups) selectTab(tabs, tabs[0]);
+      selectedTemperature = Number($("temperature").defaultValue);
+      updateExplore();
+    }));
     updateExplore();
   </script>
 </body>

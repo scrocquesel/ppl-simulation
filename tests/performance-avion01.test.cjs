@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const { runInNewContext } = require('node:vm');
 
 const source = readFileSync(join(__dirname, '../performance-avion01.js'), 'utf8');
-const { aircraftPerformance: calculate, pressureAltitude, runwayWind } = runInNewContext(source + '\nPerformanceAvion01');
+const { aircraftPerformance: calculate, pressureAltitude, runwayWind, temperatureBounds } = runInNewContext(source + '\nPerformanceAvion01');
 const input = {
   aircraft: 'AVION-01', role: 'departure', applicable: true, level: true,
   mass: 800, altitude: 0, temperature: 15, headwind: 0, surface: 'dry-hard'
@@ -22,15 +22,17 @@ test('les distances de roulement et de passage des 15 m restent distinctes', () 
   assert.equal(landing.distance, 574);
 });
 
-test('les bornes ISA restent accessibles à chaque cran d’altitude de l’atelier', () => {
-  for (let altitude = 0; altitude <= 8000; altitude += 100) {
-    const isa = 15 - 0.002 * altitude;
-    for (const offset of [-20, 20]) {
-      assert.equal(calculate({ ...input, altitude, temperature: isa + offset }).valid, true);
-    }
-    for (const offset of [-20.01, 20.01]) {
-      assert.equal(calculate({ ...input, altitude, temperature: isa + offset }).valid, false);
-    }
+test('les bornes de température de l’atelier suivent l’altitude-pression et les tables', () => {
+  assert.equal(temperatureBounds(0).min, -5);
+  assert.equal(temperatureBounds(0).max, 35);
+  assert.equal(temperatureBounds(8000).min, -21);
+  assert.equal(temperatureBounds(8000).max, 19);
+  for (let altitude = 0; altitude <= 8000; altitude += 10) {
+    const { min, max } = temperatureBounds(altitude);
+    assert.equal(calculate({ ...input, altitude, temperature: min }).valid, true);
+    assert.equal(calculate({ ...input, altitude, temperature: max }).valid, true);
+    assert.equal(calculate({ ...input, altitude, temperature: min - 0.01 }).valid, false);
+    assert.equal(calculate({ ...input, altitude, temperature: max + 0.01 }).valid, false);
   }
 });
 
