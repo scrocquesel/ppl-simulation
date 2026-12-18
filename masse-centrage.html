@@ -131,6 +131,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <dialog id="autonomy-dialog" class="rounded-2xl p-6 w-full max-w-md border border-gray-200 shadow-lg backdrop:bg-gray-900/50"><form id="autonomy-form"><h2 class="text-xl font-semibold">Autonomie sans réserve</h2><p class="text-sm text-gray-500 mt-2">Répartition proportionnelle entre les réservoirs.</p><label for="autonomy-minutes" class="block text-sm font-medium mt-5 mb-2">Autonomie souhaitée (minutes)</label><input id="autonomy-minutes" type="number" min="1" step="1" required value="180" class="w-full rounded-lg border border-gray-300 p-3"><div class="flex justify-end gap-3 mt-6"><button type="button" id="autonomy-cancel" class="border border-gray-300 rounded-lg px-4 py-2 text-sm">Annuler</button><button type="submit" class="bg-primary text-white rounded-lg px-4 py-2 text-sm">Appliquer</button></div></form></dialog>
   <div id="toast" role="status" class="hidden fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-md rounded-xl bg-gray-900 text-white p-4 shadow-lg z-50"><div class="flex gap-4 justify-between"><span id="toast-text" class="text-sm"></span><button id="toast-close" aria-label="Fermer la notification">×</button></div></div>
   <noscript>Activez JavaScript dans votre navigateur pour utiliser le calculateur.</noscript>
+  <script src="performance-avion01.js"></script>
   <script>/* fflate — MIT License
 
 Copyright (c) 2023 Arjun Barrett
@@ -1062,73 +1063,7 @@ SOFTWARE.
     return out;
   }
 
-  // src/performance-avion01.mjs
-  var CONFIGURATION_AVION01 = Object.freeze({
-    propeller: "Sensenich 72CKS6-0-56"
-  });
-  var TABLES_AVION01 = {
-    departure: {
-      configuration: "Volets 1er cran, plein gaz",
-      total: { 700: [[285, 315, 345], [375, 415, 460], [500, 560, 620]], 900: [[480, 535, 590], [645, 720, 800], [890, 1e3, 1125]] },
-      roll: { 700: [[130, 145, 165], [175, 195, 220], [235, 265, 300]], 900: [[225, 235, 285], [305, 345, 390], [425, 475, 535]] },
-      wind: [1, 0.85, 0.65, 0.55]
-    },
-    landing: {
-      configuration: "Volets 2e cran, gaz r\xE9duits",
-      total: { 700: [[365, 385, 400], [395, 420, 440], [430, 460, 485]], 900: [[435, 460, 485], [475, 505, 535], [525, 555, 590]] },
-      roll: { 700: [[145, 155, 165], [160, 175, 185], [180, 195, 210]], 900: [[185, 200, 210], [205, 225, 240], [235, 250, 270]] },
-      wind: [1, 0.78, 0.63, 0.52]
-    }
-  };
-  var lerp = (a, b, k) => a + (b - a) * k;
-  function bracket(value, grid) {
-    const i = Math.min(grid.length - 2, Math.max(0, grid.findIndex((x) => x >= value) - 1));
-    return { i, k: (value - grid[i]) / (grid[i + 1] - grid[i]), bounds: [grid[i], grid[i + 1]] };
-  }
-  function aircraftPerformance({ aircraft: aircraft2, role, mass, altitude, temperature, headwind, surface, applicable, level }) {
-    const errors = [];
-    if (aircraft2 !== "AVION-01") errors.push("Ces tables sont r\xE9serv\xE9es \xE0 AVION-01.");
-    if (!["departure", "destination", "diversion"].includes(role)) errors.push("Phase inconnue.");
-    if (applicable !== true) errors.push("Confirmer l\u2019h\xE9lice -56 et la configuration du manuel.");
-    if (level !== true) errors.push("Confirmer une piste plane ; aucune correction de pente disponible.");
-    if (!Number.isFinite(mass)) errors.push("Masse non disponible : compl\xE9ter Essence et relier le bilan au centrage ; si le lien est d\xE9j\xE0 actif, v\xE9rifier les phases carburant et les saisies de chargement.");
-    else if (mass < 700 || mass > 900) errors.push(`Masse hors tableau : ${mass.toFixed(1)} kg ; plage 700 \xE0 900 kg, sans extrapolation.`);
-    if (!Number.isFinite(altitude) || altitude < 0 || altitude > 8e3) errors.push("Altitude-pression hors tableau : 0 \xE0 8000 ft.");
-    const isa = Number.isFinite(altitude) ? 15 - 2e-3 * altitude : null;
-    const delta = Number.isFinite(temperature) && isa !== null ? temperature - isa : null;
-    if (delta === null || delta < -20 || delta > 20) errors.push("Temp\xE9rature hors tableau : ISA\u221220 \xE0 ISA+20 \xB0C.");
-    if (!Number.isFinite(headwind) || headwind < -10 || headwind > 30) errors.push("Composante longitudinale requise : \u221210 \xE0 +30 kt (domaine logiciel, pas une limite avion).");
-    if (!["dry-hard", "dry-grass"].includes(surface)) errors.push("Surface non couverte : uniquement dur sec ou herbe s\xE8che.");
-    if (errors.length) return { valid: false, errors };
-    const table = TABLES_AVION01[role === "departure" ? "departure" : "landing"];
-    const a = bracket(altitude, [0, 4e3, 8e3]), t = bracket(delta, [-20, 0, 20]), m = (mass - 700) / 200;
-    const interpolate = (grid) => {
-      const atMass = (weight) => lerp(lerp(grid[weight][a.i][t.i], grid[weight][a.i][t.i + 1], t.k), lerp(grid[weight][a.i + 1][t.i], grid[weight][a.i + 1][t.i + 1], t.k), a.k);
-      return lerp(atMass(700), atMass(900), m);
-    };
-    const windFactor = headwind >= 0 ? table.wind[Math.floor(headwind / 10)] : 1 + 0.1 * Math.ceil(-headwind / 2);
-    const surfaceFactor = surface === "dry-grass" ? 1.15 : 1;
-    const base = interpolate(table.total), roll = interpolate(table.roll);
-    const distance = Math.ceil(base * windFactor * surfaceFactor);
-    const reference = `DR400/120 \xB7 ${CONFIGURATION_AVION01.propeller}`;
-    const trace = `Masse ${mass.toFixed(2)} kg ; Zp ${altitude.toFixed(1)} ft ; OAT ${temperature} \xB0C ; ISA ${isa.toFixed(1)} \xB0C ; \xE9cart ${delta.toFixed(1)} \xB0C. Interpolation lin\xE9aire masse / altitude / \xE9cart ISA (hypoth\xE8se de l\u2019outil \xE0 valider). Distance totale sans vent ${base.toFixed(2)} m \xD7 vent ${windFactor.toFixed(2)} \xD7 surface ${surfaceFactor.toFixed(2)} = ${distance} m (arrondi sup\xE9rieur). Vent face : palier inf\xE9rieur 0/10/20/30 kt ; arri\xE8re : +10 % additifs par tranche de 2 kt arrondie au-dessus. Piste plane, s\xE8che. Coefficient de s\xE9curit\xE9 NON inclus.`;
-    return {
-      valid: true,
-      errors: [],
-      distance,
-      groundRoll: Math.ceil(roll * windFactor * surfaceFactor),
-      base,
-      windFactor,
-      surfaceFactor,
-      isa,
-      delta,
-      altitudeBounds: a.bounds,
-      deltaBounds: t.bounds,
-      reference,
-      trace,
-      configuration: table.configuration
-    };
-  }
+  const { CONFIGURATION_AVION01, TABLES_AVION01, aircraftPerformance } = PerformanceAvion01;
   function resolvePerformance(p, { aircraft: aircraft2, role, mass, altitude }) {
     if (!p.automation || p.automation.method === "manual") return { effective: p, automatic: null };
     const automatic = p.automation.method === "avion0156" ? aircraftPerformance({ ...p.automation, aircraft: aircraft2, role, mass, altitude, temperature: p.temperature }) : { valid: false, errors: ["M\xE9thode automatique inconnue."] };
@@ -1678,7 +1613,7 @@ SOFTWARE.
       return `<section class="${panelClass}"><h3 class="font-semibold">Planifier l\u2019emport \xB7 ${type2.unit === "l" ? "litres" : "US gallons"}</h3><p class="text-sm text-gray-600 mt-2">Les volumes des r\xE9servoirs du module centrage repr\xE9sentent le carburant utilisable au parking lorsque le lien est actif. Le roulage est d\xE9duit une seule fois, avant le d\xE9collage. Les marges, la r\xE9serve finale et le suppl\xE9ment ne sont pas consomm\xE9s automatiquement sur l\u2019\xE9tape nominale.</p><p class="text-xs text-amber-900 bg-amber-50 rounded-lg p-3 mt-3">Les r\xE9serves varient selon les conditions de vol. Aucune r\xE8gle n\u2019est s\xE9lectionn\xE9e automatiquement. Les consommations propos\xE9es sont indicatives et doivent \xEAtre confirm\xE9es, notamment pour le roulage.</p><div class="overflow-x-auto mt-5"><table class="w-full text-sm"><thead class="text-xs text-gray-500 text-left"><tr><th scope="col" class="p-2">Phase</th><th scope="col" class="p-2">Temps (min)</th><th scope="col" class="p-2">Conso (${type2.unit}/h)</th><th scope="col" class="p-2 text-right">Quantit\xE9 (${type2.unit})</th></tr></thead><tbody>${PHASES.map(([key, label]) => `<tr class="border-t border-gray-100"><th scope="row" class="p-2 font-normal text-left min-w-36">${label}</th><td class="p-2 min-w-24">${DossierInput(d, `fuel.phases.${key}.minutes`, `${label} (min)`, { type: "number", min: 0 })}</td><td class="p-2 min-w-24">${DossierInput(d, `fuel.phases.${key}.rate`, `${label} (${type2.unit}/h)`, { type: "number", min: 0 })}</td><td id="fuel-quantity-${key}" class="p-2 text-right tabular-nums"></td></tr>`).join("")}</tbody></table></div><p class="text-xs text-gray-500 mt-2">Saisir explicitement 0 pour une phase non retenue, avec justification dans les v\xE9rifications. Le d\xE9gagement comprend son int\xE9gration. Les dur\xE9es ne sont pas des propositions r\xE9glementaires.</p><div id="fuel-totals" class="mt-5"></div><div class="mt-5">${DossierTextarea(d, "fuel.policySource", "R\xE8gle retenue et sources / hypoth\xE8ses de consommation", "Pr\xE9ciser le cadre applicable, les documents et consignes applicables ; expliquer toute r\xE9serve d\xE9rogatoire.")}</div><label class="flex items-start gap-3 text-sm mt-4" for="d-fuel-policyConfirmed"><input id="d-fuel-policyConfirmed" data-path="fuel.policyConfirmed" type="checkbox" ${d.fuel.policyConfirmed ? "checked" : ""} class="mt-1 accent-primary"><span>J\u2019ai v\xE9rifi\xE9 la r\xE8gle applicable et les consommations retenues. Ce choix n\u2019est pas valid\xE9 r\xE9glementairement par l\u2019application.</span></label><div class="flex flex-wrap gap-2 mt-5 no-print"><button data-dossier-action="link" class="rounded-lg bg-primary text-white px-4 py-2 text-sm font-medium">Relier ce bilan au centrage</button><button data-dossier-action="unlink" class="${buttonClass}">Revenir au calculateur ind\xE9pendant</button></div><p id="fuel-link-status" class="text-xs text-primary mt-3"></p></section>`;
     }
     function performanceBody() {
-      return `<aside class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">Aide automatique au d\xE9collage et \xE0 l\u2019atterrissage disponible pour AVION-01 avec l\u2019h\xE9lice -56. Les autres avions restent en saisie manuelle. Le facteur de s\xE9curit\xE9 reste distinct, sans valeur par d\xE9faut. Mont\xE9e, obstacles et panne de volets restent \xE0 \xE9tudier manuellement.</aside>
+      return `<aside class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">Aide automatique au d\xE9collage et \xE0 l\u2019atterrissage disponible pour AVION-01 avec l\u2019h\xE9lice -56. Les autres avions restent en saisie manuelle. Le facteur de s\xE9curit\xE9 reste distinct, sans valeur par d\xE9faut. Mont\xE9e, obstacles et panne de volets restent \xE0 \xE9tudier manuellement. <a href="performances.html" class="font-semibold underline">S’entraîner aux performances PPL</a></aside>
     ${PERFORMANCE_ROLES.map(([role, label]) => `<section class="${panelClass}">
       <h3 class="text-lg font-semibold">${label} <span data-perf-airport="${role}" class="text-primary"></span></h3>
       <p data-perf-mass="${role}" class="text-sm text-gray-600 mt-1"></p>
