@@ -24,6 +24,22 @@ const PerformanceAvion01 = (() => {
     const i = Math.min(grid.length - 2, Math.max(0, grid.findIndex((x) => x >= value) - 1));
     return { i, k: (value - grid[i]) / (grid[i + 1] - grid[i]), bounds: [grid[i], grid[i + 1]] };
   }
+
+  function pressureAltitude(elevation, qnh) {
+    return Number.isFinite(elevation) && Number.isFinite(qnh) && qnh > 0
+      ? elevation + (1013 - qnh) * 30
+      : null;
+  }
+
+  function runwayWind(runwayHeading, windFrom, speed) {
+    const validHeading = (heading) => Number.isFinite(heading) && heading >= 0 && heading <= 360;
+    if (!validHeading(runwayHeading) || !validHeading(windFrom) || !Number.isFinite(speed) || speed < 0) return null;
+
+    const angle = ((windFrom - runwayHeading + 540) % 360 - 180) * Math.PI / 180;
+    // Keep exact wind correction thresholds stable despite trigonometric roundoff.
+    const component = (ratio) => Math.abs(ratio) < Number.EPSILON ? 0 : speed * Number(ratio.toPrecision(15));
+    return { headwind: component(Math.cos(angle)), crosswind: component(Math.sin(angle)) };
+  }
   function aircraftPerformance({ aircraft, role, mass, altitude, temperature, headwind, surface, applicable, level }) {
     const errors = [];
     if (aircraft !== "AVION-01") errors.push("Ces tables sont réservées à AVION-01.");
@@ -73,5 +89,5 @@ const PerformanceAvion01 = (() => {
     };
   }
 
-  return { CONFIGURATION_AVION01, TABLES_AVION01, aircraftPerformance };
+  return { CONFIGURATION_AVION01, TABLES_AVION01, aircraftPerformance, pressureAltitude, runwayWind };
 })();

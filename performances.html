@@ -21,56 +21,22 @@
     body { margin: 0; color: var(--ink); background: var(--paper); }
     button, input, select { font: inherit; }
     button, select, summary { cursor: pointer; }
-    button:disabled { cursor: default; }
-    a { color: inherit; }
     [hidden] { display: none !important; }
     :focus-visible { outline: 3px solid #007b64; outline-offset: 4px; }
     .wrap { width: min(1190px, calc(100% - 3rem)); margin-inline: auto; }
     .hero { color: #f0f7ef; background: var(--ink); }
-    .hero a { color: #d4efcf; font-size: .88rem; font-weight: 650; }
-    .hero :focus-visible, .piste :focus-visible { outline-color: #b7ecaa; }
-    .masthead { display: flex; padding-block: 1.15rem; align-items: center; justify-content: space-between; gap: .75rem; border-bottom: 1px solid #49615c; }
-    .brand { display: flex; align-items: center; gap: .65rem; }
-    .brand-mark { width: 1.35rem; height: 1.35rem; border: 1px solid #b7ecaa; transform: rotate(45deg); display: grid; place-items: center; }
-    .brand-mark::after { content: ""; width: .44rem; height: .44rem; background: #b7ecaa; }
-    .masthead nav { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
-    .hero-body { padding: clamp(1.75rem, 5vw, 3.2rem) 0 1.45rem; }
+    .hero-body { padding-block: clamp(1.75rem, 5vw, 3.2rem); }
     .eyebrow { font-size: .74rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; margin: 0 0 .45rem; }
     .hero .eyebrow { color: #b7ecaa; }
-    h1, h2, h3, p { margin: 0; }
-    h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.08; }
-    h1 { font-size: clamp(2.5rem, 6vw, 4.65rem); letter-spacing: -.055em; }
-    h2 { font-size: clamp(1.9rem, 4vw, 2.75rem); letter-spacing: -.04em; }
-    h3 { font-size: 1.04rem; line-height: 1.3; }
+    h1, h2, p { margin: 0; }
+    h1 { font: 500 clamp(2.5rem, 6vw, 4.65rem)/1.08 Georgia, serif; letter-spacing: -.055em; }
+    h2 { font-size: 1.08rem; line-height: 1.3; margin-bottom: .65rem; }
     .hero-body > p:last-child { color: #c4d6cf; margin-top: .8rem; }
-    .modes { display: flex; flex-wrap: wrap; gap: .4rem; }
-    .mode { min-height: 44px; padding: .5rem .85rem; border: 1px solid transparent; border-radius: .6rem .6rem 0 0; color: #d4e4de; background: transparent; font-weight: 700; }
-    .mode:hover { border-color: #9ab4ab; }
-    .mode[aria-pressed="true"] { color: var(--ink); background: var(--paper); border-color: var(--paper); }
     main.wrap { padding-block: 1.6rem 3.5rem; }
-    .mission-layout { display: grid; grid-template-columns: minmax(205px, 247px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
     .card { padding: clamp(1rem, 3vw, 1.6rem); border: 1px solid var(--line); background: #fffefa; border-radius: 1rem; }
-    .side { padding: 1rem; }
-    .side progress { width: 100%; height: .48rem; accent-color: var(--accent); margin: .55rem 0 .8rem; }
-    #score { margin-top: .25rem; }
-    .mission-list { display: grid; gap: .35rem; }
-    .mission-button { min-width: 0; display: grid; grid-template-columns: 2rem 1fr; gap: .65rem; align-items: center; text-align: left; padding: .55rem .5rem; color: var(--ink); border: 1px solid transparent; border-radius: .6rem; background: transparent; }
-    .mission-button:hover { border-color: #8db4a0; }
-    .mission-button[aria-current="step"] { background: var(--mint); border-color: #b1cdbd; }
-    .mission-button .number { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; border: 1px solid #94ada3; font: 700 .8rem/1 ui-monospace, monospace; }
-    .mission-button[data-played] .number { background: var(--ink); color: white; border-color: var(--ink); }
-    .mission-button strong, .mission-button small { display: block; }
-    .mission-button strong { font-size: .86rem; line-height: 1.25; }
-    .mission-button small { font-size: .72rem; color: var(--muted); margin-top: .18rem; }
     .stack { display: grid; gap: 1rem; min-width: 0; }
-    .briefing .eyebrow { color: var(--accent); }
-    .briefing p:not(.eyebrow), .explore-heading p { max-width: 66ch; margin-top: .55rem; }
-    .conditions { display: grid; grid-template-columns: repeat(auto-fit, minmax(106px, 1fr)); gap: .75rem; margin: 1.25rem 0 0; border-top: 1px solid var(--line); padding-top: 1rem; }
-    .conditions dt { font-size: .78rem; color: var(--muted); }
-    .conditions dd { margin: .2rem 0 0; font-size: .95rem; font-weight: 750; font-variant-numeric: tabular-nums; }
     .scene-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
     .piste { background: #183330; color: #eff8ed; border-color: #183330; }
-    .piste h3 { margin-bottom: .65rem; }
     .piste p { font-size: .81rem; color: #c1d9cc; }
     .runway-chart { display: grid; gap: .77rem; margin-top: 1rem; }
     .chart-label { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .82rem; }
@@ -95,31 +61,24 @@
     .formula dd { margin: 0; font-weight: 750; font-variant-numeric: tabular-nums; }
     fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
     legend { padding: 0; font-weight: 750; }
-    .options { display: grid; gap: .45rem; margin: .9rem 0 1rem; }
-    .option { display: flex; align-items: start; gap: .55rem; padding: .58rem .65rem; border: 1px solid var(--line); border-radius: .5rem; font-size: .88rem; cursor: pointer; }
-    .option:has(:checked) { background: var(--mint); border-color: #81aa96; }
-    .option input { flex: 0 0 auto; margin: .22rem 0 0; accent-color: var(--accent); }
     .button { min-height: 44px; padding: .48rem .75rem; border-radius: .55rem; border: 1px solid #94b5a5; color: var(--accent); background: #fffefa; font-weight: 700; font-size: .88rem; }
     .button:hover { background: var(--mint); }
-    .primary { color: white; border-color: var(--accent); background: var(--accent); }
-    .primary:hover { background: #004838; }
-    .actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1rem; }
-    .feedback { border-top: 4px solid var(--accent); }
-    .feedback[data-correct="false"] { border-top-color: var(--rust); }
-    .feedback h3 { margin-bottom: .5rem; }
-    .feedback p + p { margin-top: .65rem; }
     .result-lines { margin: .55rem 0; padding-left: 1.15rem; font-size: .89rem; }
     .result-lines li + li { margin-top: .3rem; }
-    .explore-heading { margin-bottom: 1rem; }
     .controls { display: grid; gap: 1rem; }
     .control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1rem; }
     .field { font-size: .86rem; }
     .field label { display: block; font-weight: 700; }
     .field-value { display: block; color: var(--accent); font-weight: 750; font-variant-numeric: tabular-nums; margin-top: .1rem; }
     .field input, .field select { width: 100%; accent-color: var(--accent); margin: .35rem 0 0; }
-    .field select { min-height: 44px; border: 1px solid #95aea2; border-radius: .45rem; background: white; color: var(--ink); padding: .35rem; }
+    .field select, .field input[type="number"] { min-width: 0; min-height: 44px; border: 1px solid #95aea2; border-radius: .45rem; background: white; color: var(--ink); padding: .35rem; }
+    .control-group > div + div, .control-group > .control-grid { margin-top: .75rem; }
+    .control-group legend { width: 100%; padding-top: .85rem; margin-bottom: .45rem; border-top: 1px solid var(--line); }
+    .field-note { margin-top: .5rem; }
+    .readout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: .65rem; padding: .65rem .75rem; border-radius: .55rem; background: var(--mint); font-size: .83rem; }
+    .readout output { display: block; font-weight: 750; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .single-readout { display: block; font-weight: 750; color: var(--accent); }
     .field input[type="range"] { display: block; min-height: 28px; }
-    .change { border-left: 3px solid var(--accent); padding-left: .7rem; margin-top: .7rem; }
     footer { border-top: 1px solid #d6ddd2; padding-block: 1.25rem; }
     footer .method { margin: .7rem 0 0; max-width: 90ch; }
     .glossary { display: grid; grid-template-columns: auto 1fr; gap: .4rem .8rem; font-size: .85rem; }
@@ -128,131 +87,125 @@
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     @media (max-width: 960px) {
       .scene-grid { grid-template-columns: minmax(0, 1fr); }
-      .mission-layout { grid-template-columns: minmax(190px, 220px) minmax(0, 1fr); }
     }
     @media (max-width: 660px) {
       .wrap { width: calc(100% - 1.5rem); }
-      .mission-layout { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
-      .mission-list { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
-      .mission-button { gap: .35rem; }
-      .masthead { align-items: start; }
     }
   </style>
 </head>
 <body>
   <header class="hero">
-    <div class="wrap">
-      <div class="masthead">
-        <strong class="brand"><span class="brand-mark" aria-hidden="true"></span> Atelier PPL</strong>
-        <nav aria-label="Navigation principale">
-          <a href="index.html">Simulateurs</a>
-          <a href="masse-centrage.html">Dossier de vol</a>
-        </nav>
-      </div>
-      <div class="hero-body">
-        <p class="eyebrow">Performances · DR400/120</p>
-        <h1>Décollage et atterrissage</h1>
-        <p>Les distances suffisent-elles ? Faites votre calcul, tranchez, puis testez vos hypothèses.</p>
-      </div>
-      <nav class="modes" aria-label="Modes d’apprentissage">
-        <button type="button" class="mode" id="show-missions" aria-pressed="true" aria-controls="mission-panel">Missions guidées</button>
-        <button type="button" class="mode" id="show-explore" aria-pressed="false" aria-controls="explore-panel">Atelier libre</button>
-      </nav>
+    <div class="wrap hero-body">
+      <p class="eyebrow">Atelier libre PPL · DR400/120</p>
+      <h1>Décollage et atterrissage</h1>
+      <p>Réglez les conditions et comparez les distances calculées à celles de la piste.</p>
     </div>
   </header>
 
   <main class="wrap">
-    <noscript>Activez JavaScript pour jouer les missions et faire varier les conditions.</noscript>
-    <div class="mission-layout" id="mission-panel" hidden>
-      <aside class="card side">
-        <h3>Vos missions</h3>
-        <p class="small" id="score" role="status"></p>
-        <progress id="progress" aria-label="Missions jouées"></progress>
-        <nav class="mission-list" id="mission-list" aria-label="Choisir une mission"></nav>
-      </aside>
-
-      <div class="stack">
-        <section class="card briefing" aria-labelledby="mission-title">
-          <p class="eyebrow" id="mission-phase"></p>
-          <h2 id="mission-title" tabindex="-1"></h2>
-          <p id="mission-story"></p>
-          <dl class="conditions" id="mission-conditions"></dl>
-        </section>
-
-        <div class="scene-grid">
-          <section class="card piste" aria-labelledby="mission-runway-title">
-            <h3 id="mission-runway-title">Distances sur la piste</h3>
-            <div id="mission-runway"></div>
-          </section>
-
-          <section class="card" id="decision-card" aria-label="Votre décision">
-            <form id="decision-form">
-              <fieldset>
-                <legend id="decision-question"></legend>
-                <div class="options" id="decision-options"></div>
-              </fieldset>
-              <button type="submit" class="button primary">Valider mon analyse</button>
-            </form>
-            <details class="method" id="worksheet">
-              <summary>Données pour le calcul</summary>
-              <p class="small">Multipliez chaque valeur de la table par les facteurs vent et surface, puis arrondissez au mètre supérieur. Appliquez ensuite le coefficient de l’exercice à la distance totale.</p>
-              <div id="worksheet-values"></div>
-            </details>
-          </section>
-
-          <section class="card feedback" id="debrief" aria-labelledby="debrief-title" hidden>
-            <h3 id="debrief-title" tabindex="-1"></h3>
-            <div id="debrief-body"></div>
-            <div class="actions">
-              <button type="button" class="button primary" id="next-mission">Mission suivante</button>
-              <button type="button" class="button" id="try-conditions">Tester ce cas dans l’atelier</button>
-              <button type="button" class="button" id="replay">Rejouer</button>
-            </div>
-          </section>
-        </div>
-      </div>
-    </div>
-
-    <section id="explore-panel" aria-labelledby="explore-title" hidden>
-      <header class="explore-heading">
-        <h2 id="explore-title" tabindex="-1">Atelier libre</h2>
-        <p id="baseline-label"></p>
-      </header>
-      <div class="scene-grid">
-        <div class="card controls">
-          <h3>Conditions de l’exercice</h3>
+    <noscript>Activez JavaScript pour calculer les distances.</noscript>
+    <div class="scene-grid">
+      <form class="card controls" id="conditions-form" aria-label="Conditions de calcul">
+        <div class="control-grid">
           <div class="field"><label for="role">Phase de vol</label>
             <select id="role"><option value="departure">Décollage</option><option value="destination">Atterrissage</option></select>
           </div>
-          <div class="control-grid" id="explore-controls"></div>
           <div class="field"><label for="surface">Surface</label>
             <select id="surface"><option value="dry-hard">Dur sec</option><option value="dry-grass">Herbe sèche</option></select>
           </div>
-          <div><button type="button" class="button" id="reset-explore">Rétablir le cas de départ</button></div>
         </div>
 
-        <div class="stack">
-          <section class="card piste" aria-labelledby="explore-runway-title">
-            <h3 id="explore-runway-title">Distances sur la piste</h3>
-            <div id="explore-runway"></div>
-          </section>
-          <section class="card" aria-labelledby="explore-result-title">
-            <h3 id="explore-result-title">Bilan de l’exercice</h3>
-            <div id="explore-result"></div>
-            <span class="sr-only" role="status" id="explore-live"></span>
-            <details class="method">
-              <summary>Voir le calcul de la distance</summary>
-              <div id="explore-method"></div>
-            </details>
-          </section>
-        </div>
+        <fieldset class="control-group">
+          <legend>Altitude-pression</legend>
+          <div class="field">
+            <label for="altitude-mode">Mode de saisie de l’altitude</label>
+            <select id="altitude-mode" aria-controls="altitude-direct altitude-from-qnh">
+              <option value="direct">Saisir l’altitude-pression</option>
+              <option value="qnh">Calculer avec l’altitude et le QNH</option>
+            </select>
+          </div>
+          <div id="altitude-direct" class="field">
+            <label for="altitude">Altitude-pression (ft)</label>
+            <input id="altitude" type="number" step="any" inputmode="decimal" value="0">
+          </div>
+          <div id="altitude-from-qnh" hidden>
+            <div class="control-grid">
+              <div class="field">
+                <label for="elevation">Altitude topographique de l’aérodrome (ft)</label>
+                <input id="elevation" type="number" step="any" inputmode="decimal" value="0">
+              </div>
+              <div class="field">
+                <label for="qnh">QNH du jour (hPa)</label>
+                <input id="qnh" type="number" min="1" step="any" inputmode="decimal" value="1013">
+              </div>
+            </div>
+            <p class="small field-note">Altitude-pression ≈ altitude de l’aérodrome + (1013 − QNH) × 30 ft.</p>
+            <output class="readout single-readout" id="pressure-result" for="elevation qnh"></output>
+          </div>
+        </fieldset>
+
+        <fieldset class="control-group">
+          <legend>Vent</legend>
+          <div class="field">
+            <label for="wind-mode">Mode de saisie du vent</label>
+            <select id="wind-mode" aria-controls="wind-from-direction field-headwind">
+              <option value="direction">Calculer avec la direction et la force</option>
+              <option value="direct">Saisir le vent longitudinal</option>
+            </select>
+          </div>
+          <div id="wind-from-direction">
+            <div class="control-grid">
+              <div class="field">
+                <label for="runway-heading">QFU de la piste (°)</label>
+                <input id="runway-heading" type="number" min="0" max="360" step="any" inputmode="decimal" value="270" aria-describedby="wind-reference">
+              </div>
+              <div class="field">
+                <label for="wind-direction">Direction d’où vient le vent (°)</label>
+                <input id="wind-direction" type="number" min="0" max="360" step="any" inputmode="decimal" value="270" aria-describedby="wind-reference">
+              </div>
+              <div class="field">
+                <label for="wind-speed">Force du vent (kt)</label>
+                <input id="wind-speed" type="number" min="0" step="any" inputmode="decimal" value="0">
+              </div>
+            </div>
+            <p class="small field-note" id="wind-reference">Ex. 270° pour la piste 27. Utilisez la même référence, magnétique ou vraie, pour le QFU et le vent.</p>
+            <div class="readout">
+              <div><label for="wind-longitudinal">Vent longitudinal</label><output id="wind-longitudinal" for="runway-heading wind-direction wind-speed"></output></div>
+              <div><label for="wind-cross">Vent de travers</label><output id="wind-cross" for="runway-heading wind-direction wind-speed"></output></div>
+            </div>
+            <p class="small field-note" id="wind-error" role="status" hidden></p>
+          </div>
+          <div id="direct-wind-control" hidden></div>
+        </fieldset>
+
+        <fieldset class="control-group">
+          <legend>Avion et distances disponibles</legend>
+          <div class="control-grid" id="explore-controls"></div>
+        </fieldset>
+        <div><button type="reset" class="button">Rétablir les réglages initiaux</button></div>
+      </form>
+
+      <div class="stack">
+        <section class="card piste" aria-labelledby="explore-runway-title">
+          <h2 id="explore-runway-title">Distances sur la piste</h2>
+          <div id="explore-runway"></div>
+        </section>
+        <section class="card" aria-labelledby="explore-result-title">
+          <h2 id="explore-result-title">Bilan des distances</h2>
+          <div id="explore-result"></div>
+          <span class="sr-only" role="status" id="explore-live"></span>
+          <details class="method" id="explore-details">
+            <summary>Voir le calcul de la distance</summary>
+            <div id="explore-method"></div>
+          </details>
+        </section>
       </div>
-    </section>
+    </div>
   </main>
 
   <footer>
     <div class="wrap">
-      <p class="small">Pistes et situations fictives. Pour un vol réel, utilisez le manuel applicable à votre avion et les distances déclarées à jour (VAC, NOTAM).</p>
+      <p class="small">Pour un vol réel, utilisez le manuel applicable à votre avion et les distances déclarées à jour (VAC, NOTAM).</p>
       <details class="method">
         <summary>Repères et hypothèses de l’atelier</summary>
         <dl class="glossary">
@@ -260,7 +213,7 @@
           <dt>TODA</dt><dd>TORA augmentée du prolongement dégagé éventuel. À comparer à la distance totale jusqu’à 15 m.</dd>
           <dt>LDA</dt><dd>Longueur déclarée disponible pour l’atterrissage à partir du seuil. À comparer à la distance totale depuis 15 m.</dd>
         </dl>
-        <p class="small">L’atelier reprend le modèle DR400/120 avec hélice Sensenich -56 du dossier de vol. Il suppose une piste plane et sèche, avec le premier cran de volets et plein gaz au décollage, ou le deuxième cran et gaz réduits à l’atterrissage. Le coefficient est une donnée d’exercice. L’étude de la montée, des obstacles, des limites de vent et des configurations dégradées relève du manuel et de la préparation du vol.</p>
+        <p class="small">L’atelier reprend le modèle DR400/120 avec hélice Sensenich -56 du dossier de vol. Il suppose une piste plane et sèche, avec le premier cran de volets et plein gaz au décollage, ou le deuxième cran et gaz réduits à l’atterrissage. Choisissez le coefficient adapté à votre exercice. Vérifiez séparément le vent de travers et les limites applicables à votre avion. L’étude de la montée, des obstacles, des limites de vent et des configurations dégradées relève du manuel et de la préparation du vol.</p>
       </details>
     </div>
   </footer>
@@ -269,50 +222,12 @@
   <script>
     "use strict";
 
-    const missions = [
-      {
-        id: "calme", title: "Départ par temps calme", role: "departure",
-        story: "Sur la piste 09, l’air est calme et le revêtement est sec. Faites les deux vérifications de distance avant le départ.",
-        takeaway: "Le roulement utilise la TORA. La distance totale jusqu’au passage des 15 m, augmentée du coefficient de l’exercice, utilise la TODA.",
-        mass: 800, altitude: 0, isaOffset: 0, headwind: 0, surface: "dry-hard",
-        tora: 560, clearway: 90, lda: 560, factor: 1.3
-      },
-      {
-        id: "intersection", title: "Départ depuis l’intersection", role: "departure",
-        story: "Vous envisagez un départ depuis une bretelle. Il reste 225 m de TORA, et un prolongement dégagé de 110 m porte la TODA à 335 m.",
-        takeaway: "Le prolongement dégagé compte dans la TODA. Le roulement doit tenir sur les 225 m de TORA. Dans l’atelier, passez à 240 m de TORA et observez laquelle des deux marges devient positive.",
-        mass: 880, altitude: 0, isaOffset: 5, headwind: 0, surface: "dry-hard",
-        tora: 225, clearway: 110, lda: 750, factor: 1.3
-      },
-      {
-        id: "chaleur", title: "Herbe et chaleur", role: "departure",
-        story: "Le terrain est en altitude et l’après-midi est chaud. Vous partez à 900 kg sur une piste en herbe sèche.",
-        takeaway: "L’altitude-pression, la chaleur et la masse augmentent ensemble la distance de base. L’herbe sèche ajoute 15 % dans ce modèle. Dans l’atelier, baissez la masse et mesurez le gain.",
-        mass: 900, altitude: 4000, isaOffset: 19, headwind: 0, surface: "dry-grass",
-        tora: 870, clearway: 80, lda: 870, factor: 1.3
-      },
-      {
-        id: "seuil", title: "Le seuil est décalé", role: "destination",
-        story: "Le revêtement fait 750 m. La piste 27 a un seuil décalé de 240 m, et sa LDA publiée est de 510 m.",
-        takeaway: "Le seuil marque le début de la distance disponible à l’atterrissage. Comparez la distance depuis 15 m, coefficient inclus, aux 510 m de LDA.",
-        mass: 850, altitude: 0, isaOffset: 0, headwind: 0, surface: "dry-hard",
-        tora: 750, clearway: 0, lda: 510, factor: 1.3
-      },
-      {
-        id: "vent", title: "Six nœuds de vent arrière", role: "destination",
-        story: "En arrivant, vous relevez une composante de 6 kt arrière sur la piste envisagée. Il reste 650 m de LDA.",
-        takeaway: "Dans ce modèle, 6 kt arrière multiplient la distance de base par 1,30 avant le coefficient de l’exercice. Dans l’atelier, simulez 6 kt de face avec la même LDA pour isoler l’effet du vent.",
-        mass: 850, altitude: 0, isaOffset: 0, headwind: -6, surface: "dry-hard",
-        tora: 650, clearway: 0, lda: 650, factor: 1.3
-      }
-    ];
-
-    const isDeparture = (conditions) => conditions.role === "departure";
+    const { aircraftPerformance, pressureAltitude, runwayWind } = PerformanceAvion01;
     const temperature = ({ altitude, isaOffset }) => 15 - 0.002 * altitude + isaOffset;
 
     function evaluate(conditions) {
-      const departure = isDeparture(conditions);
-      const result = PerformanceAvion01.aircraftPerformance({
+      const departure = conditions.role === "departure";
+      const result = aircraftPerformance({
         ...conditions, temperature: temperature(conditions),
         aircraft: "AVION-01", applicable: true, level: true
       });
@@ -321,46 +236,20 @@
       const required = Math.round(result.distance * conditions.factor * 100) / 100;
       const margin = Math.round((available - required) * 100) / 100;
       const rollMargin = departure ? conditions.tora - result.groundRoll : null;
-      const rollExceeds = departure && rollMargin < 0;
-      const answer = rollExceeds && margin < 0 ? "both" :
-        rollExceeds ? "roll" : margin < 0 ? "total" : "fits";
-      return { ...result, departure, available, required, margin, rollMargin, answer };
+      return { ...result, departure, available, required, margin, rollMargin, tora: conditions.tora };
     }
 
     const $ = (id) => document.getElementById(id);
     const fmt = (n, digits = 2) => n.toLocaleString("fr-FR", { maximumFractionDigits: digits });
     const metres = (n) => `${fmt(n)} m`;
-    const signed = (n, unit) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${fmt(Math.abs(n))} ${unit}`;
-    const windLabel = (n) => n === 0 ? "Calme" : `${fmt(Math.abs(n))} kt ${n > 0 ? "de face" : "arrière"}`;
+    const knots = (n) => Math.abs(n) < 0.01 ? "moins de 0,01 kt" : `${fmt(Math.abs(n))} kt`;
+    const windLabel = (n) => n === 0 ? "0 kt" : `${knots(n)} ${n > 0 ? "de face" : "arrière"}`;
+    const crosswindLabel = (n) => n === 0 ? "0 kt" : `${knots(n)} de ${n > 0 ? "droite" : "gauche"}`;
     const totalLabel = (departure) => departure ? "Distance jusqu’à 15 m" : "Distance depuis 15 m";
-    const surfaces = { "dry-hard": "Dur sec", "dry-grass": "Herbe sèche" };
-    const storageKey = "ppl-performances-missions-v1";
-    const answers = {
-      departure: { fits: "Le roulement et la distance totale tiennent.", roll: "Seul le roulement dépasse la TORA.", total: "Seule la distance totale dépasse la TODA.", both: "Le roulement dépasse la TORA et la distance totale dépasse la TODA." },
-      destination: { fits: "La distance totale tient dans la LDA.", total: "La distance totale dépasse la LDA." }
-    };
-
-    function readProgress() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(storageKey)) || {};
-        return Object.fromEntries(missions
-          .filter(({ id, role }) => Object.hasOwn(answers[role], saved[id]))
-          .map(({ id }) => [id, saved[id]]));
-      } catch {
-        return {};
-      }
-    }
-
-    const progress = readProgress();
-    const attempts = { ...progress };
-    let missionIndex = missions.findIndex(({ id }) => !progress[id]);
-    if (missionIndex < 0) missionIndex = 0;
-    let baseline = missions[missionIndex];
-
-    function runway(conditions, result, reveal) {
+    function runway(conditions, result) {
       const { available, departure } = result;
-      const extent = Math.ceil(Math.max(100, available, reveal ? result.required : 0,
-        reveal && departure ? result.groundRoll : 0) / 100) * 100;
+      const extent = Math.ceil(Math.max(100, available, result.required,
+        departure ? result.groundRoll : 0) / 100) * 100;
       const pct = (length) => `${length / extent * 100}%`;
       const segment = (style, length, start = 0) =>
         `<span class="${style}" style="width:${pct(length)};left:${pct(start)}"></span>`;
@@ -374,30 +263,28 @@
           available, departure
             ? segment("runway-fill", conditions.tora) + segment("extension-fill", conditions.clearway, conditions.tora)
             : segment("runway-fill", available))}
-        ${reveal && departure ? row("Roulement requis", result.groundRoll,
+        ${departure ? row("Roulement requis", result.groundRoll,
           segment("need-fill", result.groundRoll) + limit(conditions.tora), result.rollMargin < 0) : ""}
-        ${reveal ? row(`${totalLabel(departure)} · Avec coefficient`, result.required,
+        ${row(`${totalLabel(departure)} · Avec coefficient`, result.required,
           segment("need-fill", result.distance) + segment("reserve-fill", Math.max(0, result.required - result.distance), result.distance)
-          + limit(available), result.margin < 0) : ""}
+          + limit(available), result.margin < 0)}
         <div class="chart-scale" aria-hidden="true"><span>0 m</span><span>${metres(extent / 2)}</span><span>${metres(extent)}</span></div>
       </div>
       ${departure && conditions.clearway ? '<p class="chart-legend">Zone hachurée · prolongement dégagé</p>' : ""}
-      ${reveal ? '<p class="chart-legend">Trait clair · limite disponible' +
-        (result.required > result.distance ? '<br>Jaune · distance ajoutée par le coefficient' : '') + '</p>' : ""}`;
+      <p class="chart-legend">Trait clair · limite disponible
+        ${result.required > result.distance ? '<br>Jaune · distance ajoutée par le coefficient' : ''}</p>`;
     }
 
-    function calculation(conditions, result, reveal) {
+    function calculation(conditions, result) {
       const rows = [
         [`${totalLabel(result.departure)} · Table interpolée`, `${fmt(result.base, 6)} m`],
         ...(result.departure ? [["Roulement · Table interpolée", `${fmt(result.baseRoll, 6)} m`]] : []),
         ["Facteur vent", `× ${fmt(result.windFactor)}`],
         ["Facteur surface", `× ${fmt(result.surfaceFactor)}`],
-        ["Coefficient sur le total", `× ${fmt(conditions.factor)}`]
+        ["Coefficient sur le total", `× ${fmt(conditions.factor)}`],
+        ["Distance totale corrigée, arrondie au mètre supérieur", metres(result.distance)],
+        ["Distance totale avec coefficient", metres(result.required)]
       ];
-      if (reveal) {
-        rows.push(["Distance totale corrigée, arrondie au mètre supérieur", metres(result.distance)]);
-        rows.push(["Distance totale avec coefficient", metres(result.required)]);
-      }
       return `<dl class="formula">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
     }
 
@@ -405,168 +292,103 @@
       const marginLabel = (margin) => margin === 0 ? "à la limite" :
         `${metres(Math.abs(margin))} ${margin < 0 ? "de trop" : "de marge"}`;
       return `<ul class="result-lines">
-        ${result.departure ? `<li><strong>TORA</strong> · ${metres(result.groundRoll)} requis sur ${metres(result.rollMargin + result.groundRoll)}, ${marginLabel(result.rollMargin)}.</li>` : ""}
+        ${result.departure ? `<li><strong>TORA</strong> · ${metres(result.groundRoll)} requis sur ${metres(result.tora)}, ${marginLabel(result.rollMargin)}.</li>` : ""}
         <li><strong>${result.departure ? "TODA" : "LDA"}</strong> · ${metres(result.required)} requis sur ${metres(result.available)}, ${marginLabel(result.margin)}.</li>
       </ul>`;
     }
 
-    function renderMissionList() {
-      const played = Object.keys(progress).length;
-      const score = missions.filter((mission) => progress[mission.id] === evaluate(mission).answer).length;
-      $("score").textContent = `${played}/${missions.length} jouées · ${score} du premier coup`;
-      $("progress").max = missions.length;
-      $("progress").value = played;
-      $("mission-list").innerHTML = missions.map((mission, index) => {
-        const done = Object.hasOwn(progress, mission.id);
-        return `<button type="button" class="mission-button" data-mission="${index}" ${done ? "data-played" : ""}
-          ${index === missionIndex ? 'aria-current="step"' : ""}>
-          <span class="number">${index + 1}</span><span><strong>${mission.title}</strong>
-          <small>${isDeparture(mission) ? "Décollage" : "Atterrissage"}${done ? " · Jouée" : ""}</small></span></button>`;
-      }).join("");
-    }
-
-    function renderMission(focus) {
-      const mission = missions[missionIndex];
-      const result = evaluate(mission);
-      const selected = attempts[mission.id];
-      const answered = Boolean(selected);
-      renderMissionList();
-      $("mission-phase").textContent = result.departure ? "Décollage" : "Atterrissage";
-      $("mission-title").textContent = mission.title;
-      $("mission-story").textContent = mission.story;
-      $("mission-conditions").innerHTML = [
-        ["Masse", `${mission.mass} kg`], ["Altitude-pression", `${fmt(mission.altitude)} ft`],
-        ["Température", `${fmt(temperature(mission))} °C`],
-        ["Vent longitudinal", windLabel(mission.headwind)], ["Surface", surfaces[mission.surface]],
-        ["Coef. de l’exercice", `× ${fmt(mission.factor)}`]
-      ].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");
-      $("mission-runway").innerHTML = runway(mission, result, answered);
-      $("decision-card").hidden = answered;
-      $("debrief").hidden = !answered;
-      $("worksheet").open = false;
-      if (answered) {
-        const correct = selected === result.answer;
-        $("debrief").dataset.correct = correct;
-        $("debrief-title").textContent = correct ? "Bonne analyse" : "À revoir dans le débrief";
-        $("debrief-body").innerHTML = `<p><strong>${answers[mission.role][result.answer]}</strong></p>
-          ${correct ? "" : `<p class="small">Votre réponse · ${answers[mission.role][selected]}</p>`}
-          ${comparison(result)}
-          <p class="small">${mission.takeaway}</p>
-          <details class="method"><summary>Voir le calcul</summary>${calculation(mission, result, true)}</details>`;
-        $("next-mission").hidden = missionIndex === missions.length - 1;
-      } else {
-        $("decision-question").textContent = result.departure ? "Les deux distances suffisent-elles ?" : "La distance totale tient-elle dans la LDA ?";
-        $("decision-options").innerHTML = Object.entries(answers[mission.role]).map(([key, label]) =>
-          `<label class="option"><input type="radio" name="answer" value="${key}" required><span>${label}</span></label>`
-        ).join("");
-        $("worksheet-values").innerHTML = calculation(mission, result, false);
-      }
-      if (focus) $(focus).focus();
-    }
-
     const ranges = [
-      { id: "mass", label: "Masse", min: 700, max: 900, step: 5, display: (n) => `${fmt(n)} kg` },
-      { id: "altitude", label: "Altitude-pression", min: 0, max: 8000, step: 100, display: (n) => `${fmt(n)} ft` },
-      { id: "isaOffset", label: "Écart à la température standard", min: -20, max: 20, step: 1,
-        display: (n, c) => `${signed(n, "°C")} · Temp. ${fmt(temperature(c), 1)} °C` },
-      { id: "headwind", label: "Vent longitudinal", min: -10, max: 30, step: 1, display: windLabel },
-      { id: "tora", label: "TORA", min: 100, max: 1800, step: 5, display: metres, phase: "departure" },
-      { id: "clearway", label: "Prolongement dégagé", min: 0, max: 600, step: 5, display: metres, phase: "departure" },
-      { id: "lda", label: "LDA", min: 100, max: 1800, step: 5, display: metres, phase: "destination" },
-      { id: "factor", label: "Coef. de l’exercice", min: 1, max: 1.6, step: 0.05, display: (n) => `× ${fmt(n)}` }
+      { id: "mass", label: "Masse", min: 700, max: 900, step: 5, initial: 800, display: (n) => `${fmt(n)} kg` },
+      { id: "isaOffset", label: "Écart à la température standard", min: -20, max: 20, step: 1, initial: 0,
+        display: (n, c) => `${n > 0 ? "+" : ""}${fmt(n)} °C${Number.isFinite(c.altitude) ? ` · Temp. ${fmt(temperature(c), 1)} °C` : ""}` },
+      { id: "headwind", label: "Vent longitudinal", min: -10, max: 30, step: 1, initial: 0, display: windLabel },
+      { id: "tora", label: "TORA", min: 100, max: 1800, step: 5, initial: 560, display: metres, phase: "departure" },
+      { id: "clearway", label: "Prolongement dégagé", min: 0, max: 600, step: 5, initial: 90, display: metres, phase: "departure" },
+      { id: "lda", label: "LDA", min: 100, max: 1800, step: 5, initial: 560, display: metres, phase: "destination" },
+      { id: "factor", label: "Coef. sur la distance totale", min: 1, max: 1.6, step: 0.05, initial: 1.3, display: (n) => `× ${fmt(n)}` }
     ];
+
+    function rangeField({ id, label, min, max, step, initial }) {
+      return `<div class="field" id="field-${id}">
+        <label for="${id}">${label}</label>
+        <span class="field-value" id="value-${id}"></span>
+        <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${initial}">
+      </div>`;
+    }
+
+    function readAltitude() {
+      const useQnh = $("altitude-mode").value === "qnh";
+      $("altitude-direct").hidden = useQnh;
+      $("altitude-from-qnh").hidden = !useQnh;
+      if (!useQnh) return $("altitude").valueAsNumber;
+
+      const altitude = pressureAltitude($("elevation").valueAsNumber, $("qnh").valueAsNumber);
+      $("pressure-result").textContent = Number.isFinite(altitude)
+        ? `Altitude-pression calculée · ${fmt(altitude)} ft`
+        : "Renseignez l’altitude de l’aérodrome et un QNH supérieur à zéro.";
+      return altitude;
+    }
+
+    function readWind() {
+      const useDirection = $("wind-mode").value === "direction";
+      $("wind-from-direction").hidden = !useDirection;
+      $("direct-wind-control").hidden = useDirection;
+      if (!useDirection) return $("headwind").valueAsNumber;
+
+      const wind = runwayWind($("runway-heading").valueAsNumber, $("wind-direction").valueAsNumber, $("wind-speed").valueAsNumber);
+      $("wind-longitudinal").textContent = wind ? windLabel(wind.headwind) : "—";
+      $("wind-cross").textContent = wind ? crosswindLabel(wind.crosswind) : "—";
+      $("wind-error").hidden = Boolean(wind);
+      $("wind-error").textContent = wind ? "" : "Indiquez les deux directions entre 0° et 360° et une force de vent positive ou nulle.";
+      return wind?.headwind;
+    }
+
+    function verdict(result) {
+      if (!result.departure) return result.margin < 0 ? "La distance totale dépasse la LDA." : "La distance totale tient dans la LDA.";
+      if (result.rollMargin < 0 && result.margin < 0) return "Le roulement dépasse la TORA et la distance totale dépasse la TODA.";
+      if (result.rollMargin < 0) return "Seul le roulement dépasse la TORA.";
+      if (result.margin < 0) return "Seule la distance totale dépasse la TODA.";
+      return "Le roulement et la distance totale tiennent.";
+    }
 
     function updateExplore() {
       const conditions = { role: $("role").value, surface: $("surface").value };
       for (const { id } of ranges) conditions[id] = $(id).valueAsNumber;
-      const result = evaluate(conditions);
+      conditions.altitude = readAltitude();
+
       for (const { id, display, phase } of ranges) {
         const output = display(conditions[id], conditions);
-        $(`field-${id}`).hidden = Boolean(phase && phase !== conditions.role);
+        if (phase) $(`field-${id}`).hidden = phase !== conditions.role;
         $(`value-${id}`).textContent = output;
         $(id).setAttribute("aria-valuetext", output);
       }
-      $("baseline-label").textContent = `Cas de départ · ${baseline.title}. Modifiez une condition à la fois pour mesurer son effet.`;
-      if (!result.valid) {
+
+      conditions.headwind = readWind();
+      const inputsReady = Number.isFinite(conditions.altitude) && Number.isFinite(conditions.headwind);
+      const result = inputsReady ? evaluate(conditions) : null;
+      $("explore-details").hidden = !result?.valid;
+      if (!result?.valid) {
         $("explore-runway").textContent = "Schéma indisponible pour ces conditions.";
-        $("explore-result").textContent = result.errors.join(" ");
+        $("explore-result").textContent = result?.errors.join(" ") || "Renseignez l’altitude-pression et le vent pour calculer les distances.";
         $("explore-method").replaceChildren();
-        $("explore-live").textContent = "Distance indisponible.";
+        $("explore-live").textContent = $("explore-result").textContent;
         return;
       }
-      const reference = evaluate({ ...baseline, role: conditions.role });
-      const totalChange = result.required - reference.required;
-      const changed = totalChange === 0 ? "Distance totale identique au cas de départ pour cette phase."
-        : `${signed(totalChange, "m")} sur la distance totale avec coefficient par rapport au cas de départ pour cette phase.`;
-      const verdict = answers[conditions.role][result.answer];
-      $("explore-runway").innerHTML = runway(conditions, result, true);
-      $("explore-result").innerHTML = `<p><strong>${verdict}</strong></p>${comparison(result)}<p class="small change">${changed}</p>`;
-      $("explore-method").innerHTML = calculation(conditions, result, true);
-      $("explore-live").textContent = `${verdict} ${metres(result.required)} requis. ${changed}`;
+
+      const summary = verdict(result);
+      $("explore-runway").innerHTML = runway(conditions, result);
+      $("explore-result").innerHTML = `<p><strong>${summary}</strong></p>${comparison(result)}`;
+      $("explore-method").innerHTML = calculation(conditions, result);
+      $("explore-live").textContent = `${summary} ${metres(result.required)} requis.`;
     }
 
-    function loadExplore(mission) {
-      baseline = mission;
-      $("role").value = mission.role;
-      $("surface").value = mission.surface;
-      for (const { id } of ranges) $(id).value = mission[id];
-      updateExplore();
-    }
-
-    function showMode(explore, focus = false) {
-      $("mission-panel").hidden = explore;
-      $("explore-panel").hidden = !explore;
-      $("show-missions").setAttribute("aria-pressed", String(!explore));
-      $("show-explore").setAttribute("aria-pressed", String(explore));
-      if (focus) $(explore ? "explore-title" : "mission-title").focus();
-    }
-
-    $("explore-controls").innerHTML = ranges.map(({ id, label, min, max, step }) => `
-      <div class="field" id="field-${id}">
-        <label for="${id}">${label}</label>
-        <span class="field-value" id="value-${id}"></span>
-        <input type="range" id="${id}" min="${min}" max="${max}" step="${step}">
-      </div>`).join("");
-    $("mission-list").addEventListener("click", (event) => {
-      const button = event.target.closest("[data-mission]");
-      if (!button) return;
-      missionIndex = Number(button.dataset.mission);
-      renderMission("mission-title");
-    });
-    $("decision-form").addEventListener("submit", (event) => {
-      event.preventDefault();
-      const mission = missions[missionIndex];
-      const selected = new FormData(event.currentTarget).get("answer");
-      if (!Object.hasOwn(answers[mission.role], selected)) return;
-      attempts[mission.id] = selected;
-      if (!Object.hasOwn(progress, mission.id)) {
-        progress[mission.id] = selected;
-        try { localStorage.setItem(storageKey, JSON.stringify(progress)); } catch {}
-      }
-      renderMission("debrief-title");
-    });
-    $("next-mission").addEventListener("click", () => {
-      missionIndex += 1;
-      renderMission("mission-title");
-    });
-    $("replay").addEventListener("click", () => {
-      delete attempts[missions[missionIndex].id];
-      renderMission("mission-title");
-    });
-    $("try-conditions").addEventListener("click", () => {
-      loadExplore(missions[missionIndex]);
-      showMode(true, true);
-    });
-    $("show-missions").addEventListener("click", () => showMode(false));
-    $("show-explore").addEventListener("click", () => showMode(true));
-    $("explore-controls").addEventListener("input", updateExplore);
-    $("role").addEventListener("change", updateExplore);
-    $("surface").addEventListener("change", updateExplore);
-    $("reset-explore").addEventListener("click", () => loadExplore(baseline));
-
-    renderMission();
-    loadExplore(baseline);
-    showMode(false);
+    $("explore-controls").innerHTML = ranges.filter(({ id }) => id !== "headwind").map(rangeField).join("");
+    $("direct-wind-control").innerHTML = rangeField(ranges.find(({ id }) => id === "headwind"));
+    const form = $("conditions-form");
+    form.addEventListener("input", updateExplore);
+    form.addEventListener("submit", (event) => event.preventDefault());
+    form.addEventListener("reset", () => requestAnimationFrame(updateExplore));
+    updateExplore();
   </script>
 </body>
 </html>
