@@ -187,8 +187,13 @@
         </fieldset>
 
         <fieldset class="control-group">
-          <legend>Avion et distances disponibles</legend>
-          <div class="control-grid" id="explore-controls"></div>
+          <legend>Température, masse et distances disponibles</legend>
+          <div class="control-grid" id="explore-controls">
+            <div class="field">
+              <label for="temperature">Température du jour (°C)</label>
+              <input id="temperature" type="number" step="any" inputmode="decimal" value="15">
+            </div>
+          </div>
         </fieldset>
         <div><button type="reset" class="button">Rétablir les réglages initiaux</button></div>
       </form>
@@ -231,13 +236,11 @@
     "use strict";
 
     const { aircraftPerformance, pressureAltitude, runwayWind } = PerformanceAvion01;
-    const temperature = ({ altitude, isaOffset }) => 15 - 0.002 * altitude + isaOffset;
 
     function evaluate(conditions) {
       const departure = conditions.role === "departure";
       const result = aircraftPerformance({
-        ...conditions, temperature: temperature(conditions),
-        aircraft: "AVION-01", applicable: true, level: true
+        ...conditions, aircraft: "AVION-01", applicable: true, level: true
       });
       if (!result.valid) return result;
       const available = departure ? conditions.tora + conditions.clearway : conditions.lda;
@@ -307,8 +310,6 @@
 
     const ranges = [
       { id: "mass", label: "Masse", min: 700, max: 900, step: 5, initial: 800, display: (n) => `${fmt(n)} kg` },
-      { id: "isaOffset", label: "Écart à la température standard", min: -20, max: 20, step: 1, initial: 0,
-        display: (n, c) => `${n > 0 ? "+" : ""}${fmt(n)} °C${Number.isFinite(c.altitude) ? ` · Temp. ${fmt(temperature(c), 1)} °C` : ""}` },
       { id: "headwind", label: "Vent longitudinal", min: -10, max: 30, step: 1, initial: 0, display: windLabel },
       { id: "tora", label: "TORA", min: 100, max: 1800, step: 5, initial: 560, display: metres, phase: "departure" },
       { id: "clearway", label: "Prolongement dégagé", min: 0, max: 600, step: 5, initial: 90, display: metres, phase: "departure" },
@@ -363,21 +364,22 @@
       const conditions = { role: $("role").value, surface: $("surface").value };
       for (const { id } of ranges) conditions[id] = $(id).valueAsNumber;
       conditions.altitude = readAltitude();
+      conditions.temperature = $("temperature").valueAsNumber;
 
       for (const { id, display, phase } of ranges) {
-        const output = display(conditions[id], conditions);
+        const output = display(conditions[id]);
         if (phase) $(`field-${id}`).hidden = phase !== conditions.role;
         $(`value-${id}`).textContent = output;
         $(id).setAttribute("aria-valuetext", output);
       }
 
       conditions.headwind = readWind();
-      const inputsReady = Number.isFinite(conditions.altitude) && Number.isFinite(conditions.headwind);
+      const inputsReady = [conditions.altitude, conditions.temperature, conditions.headwind].every(Number.isFinite);
       const result = inputsReady ? evaluate(conditions) : null;
       $("explore-details").hidden = !result?.valid;
       if (!result?.valid) {
         $("explore-runway").textContent = "Schéma indisponible pour ces conditions.";
-        $("explore-result").textContent = result?.errors.join(" ") || "Renseignez l’altitude-pression et le vent pour calculer les distances.";
+        $("explore-result").textContent = result?.errors.join(" ") || "Renseignez l’altitude-pression, la température du jour et le vent pour calculer les distances.";
         $("explore-method").replaceChildren();
         $("explore-live").textContent = $("explore-result").textContent;
         return;
@@ -390,7 +392,7 @@
       $("explore-live").textContent = `${summary} ${metres(result.required)} requis.`;
     }
 
-    $("explore-controls").innerHTML = ranges.filter(({ id }) => id !== "headwind").map(rangeField).join("");
+    $("explore-controls").insertAdjacentHTML("beforeend", ranges.filter(({ id }) => id !== "headwind").map(rangeField).join(""));
     $("direct-wind-control").innerHTML = rangeField(ranges.find(({ id }) => id === "headwind"));
     const form = $("conditions-form");
     form.addEventListener("input", updateExplore);
